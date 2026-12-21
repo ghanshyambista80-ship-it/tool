@@ -108,6 +108,33 @@ main{grid-template-columns:minmax(0,1fr)}
 #em{align-items:stretch}
 #em>.card{display:flex;flex-direction:column;margin-bottom:0}
 #eprev{flex:1;height:auto;min-height:520px}
+/* ===== Small laptop screens ===== */
+@media (min-width:761px) and (max-width:1440px),(min-width:761px) and (max-height:800px){
+body{font-size:12.5px}
+header{padding:5px 14px}header h1{font-size:15px}
+header button{padding:3px 10px}
+#tabs{padding:6px 14px 0}.tab{padding:4px 12px}
+main,#bp,#rs,#em{padding:8px 14px 4px;gap:8px}
+.card{padding:8px 12px;margin-bottom:8px}
+h2{font-size:13px;margin-bottom:5px}h2 b{width:19px;height:19px;font-size:11px}
+textarea,input{padding:5px 8px}
+button{padding:5px 12px}.big{padding:6px 16px}
+.bar{margin-top:6px}.hint{margin-top:5px;font-size:11px}
+.chips{gap:5px}.chip{padding:3px 9px;font-size:12px}
+.slot{margin-top:4px}
+#rbrush .chip{padding:3px 10px}
+#rs .rw{min-height:220px}
+#rs .rw th,#rs .rw td{padding:6px;font-size:12px;min-width:72px}
+#rs .rw th.nm,#rs .rw td.nm{min-width:160px;font-size:12.5px}
+.rw span.x{width:19px;height:19px;line-height:17px}
+.er{margin-top:5px}.er span{font-size:12px;width:120px}
+#em select{padding:4px 8px}
+#eprev{min-height:360px}
+footer{font-size:10px;padding-bottom:4px}
+}
+#mi{margin:0 0 16px;text-align:center}
+#mr.blue{background:var(--pri);border-color:var(--pri)}
+.mic.blue{background:#dde8f3;color:var(--pri)}
 </style></head><body>
 <header><h1>Team Desk</h1><button id="rf" title="Get the latest roster from everyone"><span class="ic" style="display:inline-block;line-height:1">↻</span> Refresh</button><span id="online">● … online</span></header>
 <div id="tabs"><button class="tab on" data-t="mn">Cancellations</button><button class="tab" data-t="bp">Break Plan</button><button class="tab" data-t="rs">Roster</button><button class="tab" data-t="em">E-mail</button></div>
@@ -157,7 +184,7 @@ main{grid-template-columns:minmax(0,1fr)}
 </div>
 <div style="display:none"><div class="w" id="t"></div><button id="bAll"></button><button id="bD"></button></div>
 <footer><b>Private:</b> your pasted text never leaves your browser. Only the team list, roster and team e-mails are saved in your Google Sheet, plus an anonymous online counter.</footer>
-<div id="mdl"><div class="mbox"><div class="mic">!</div><h3 id="mt"></h3><p id="mm"></p><div class="mbtn"><button class="o" id="mk">Keep</button><button id="mr">Remove</button></div></div></div>
+<div id="mdl"><div class="mbox"><div class="mic">!</div><h3 id="mt"></h3><p id="mm"></p><input id="mi" type="password" autocomplete="off"><div class="mbtn"><button class="o" id="mk">Keep</button><button id="mr">Remove</button></div></div></div>
 <div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s);
@@ -182,12 +209,17 @@ const val=()=>["sellerId","shop","orderId","itemId","pkg"].map(k=>$("#"+k).value
 function anim(el,c,ms){if(!el)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c);setTimeout(()=>el.classList.remove(c),ms)}
 let tt;function toast(m){const e=$("#toast");e.textContent=m;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),1800)}
 function save(){}
-function ask(title,msg,ok){
+function ask(title,msg,ok,opt={}){
   return new Promise(res=>{
+    const m=$("#mdl"),inp=$("#mi");
     $("#mt").textContent=title;$("#mm").textContent=msg;$("#mr").textContent=ok||"Remove";
-    const m=$("#mdl");m.style.display="flex";$("#mk").focus();
-    const done=v=>{m.style.display="none";m.onclick=null;document.removeEventListener("keydown",key);res(v)};
-    const key=e=>{if(e.key=="Escape")done(false)};
+    $("#mk").textContent=opt.cancel||"Keep";
+    $("#mr").classList.toggle("blue",!!opt.blue);
+    $(".mic").classList.toggle("blue",!!opt.blue);$(".mic").textContent=opt.blue?"?":"!";
+    inp.style.display=opt.input?"":"none";inp.value="";
+    m.style.display="flex";(opt.input?inp:$("#mk")).focus();
+    const done=yes=>{m.style.display="none";m.onclick=null;document.removeEventListener("keydown",key);res(opt.input?(yes?inp.value:null):yes)};
+    const key=e=>{if(e.key=="Escape")done(false);else if(e.key=="Enter"&&e.target===inp){e.preventDefault();done(true)}};
     $("#mr").onclick=()=>done(true);$("#mk").onclick=()=>done(false);
     m.onclick=e=>{if(e.target===m)done(false)};
     document.addEventListener("keydown",key);
@@ -201,10 +233,10 @@ function clearForm(nf){$("#raw").value="";K.forEach(k=>$("#"+k[0]).value="");mar
 function fields(t){const o={};for(const k in RX){const m=t.match(RX[k]);if(m)o[k]=m[1].trim()}if(!RX.shop.test(t)){const pm=t.match(/9[78]\d{8}\b/);if(pm){const L=t.slice(0,pm.index).split(/\r?\n|\t/).map(s=>s.trim()).filter(Boolean);if(L.length)o.shop=L[L.length-1]}}if(o.shop)o.shop=o.shop.replace(/\s*Marketplace.*$/i,"").trim();const st=pickStatus(t);if(st)o.status=st;return o}
 function multi(){const t=$("#raw").value,re=/Order\s*#?\s*:?\s*(\d{12,})/gi,p=[];let m;while((m=re.exec(t)))if(!p.some(x=>x.id==m[1]))p.push({id:m[1],i:m.index});return p.length>1?{t,p}:null}
 function multiRows(){const M=multi();if(!M)return null;const all=fields(M.t);return M.p.map((x,j)=>{const f=fields(M.t.slice(x.i,j+1<M.p.length?M.p[j+1].i:undefined));return[f.sellerId||all.sellerId||"",f.shop||all.shop||"",x.id,f.itemId||"",f.pkg||"",reason,f.status||""]})}
-function addRow(){const M=multiRows();if(M){let n=0,s=0;M.forEach(v=>{if(rows.some(r=>r[2]==v[2])){s++;return}rows.push(v);n++});save();render();anim($("#t tr:last-child"),"newrow",500);clearForm();toast("Added "+n+" rows"+(s?", skipped "+s+" duplicate"+(s>1?"s":""):""));return}
+async function addRow(){if($("#mdl").style.display=="flex")return;const M=multiRows();if(M){let n=0,s=0;M.forEach(v=>{if(rows.some(r=>r[2]==v[2])){s++;return}rows.push(v);n++});save();render();anim($("#t tr:last-child"),"newrow",500);clearForm();toast("Added "+n+" rows"+(s?", skipped "+s+" duplicate"+(s>1?"s":""):""));return}
 const v=val();if(!v[2]){toast("Order ID is required");$("#orderId").focus();return}
 const d=[rows.some(r=>r[2]==v[2])&&"Order ID",v[3]&&rows.some(r=>r[3]==v[3])&&"Item ID"].filter(Boolean);
-if(d.length&&!confirm("This "+d.join(" and ")+" is already in the list. Add anyway?"))return;
+if(d.length&&!await ask("Already in the list","This "+d.join(" and ")+" is already added. Add anyway?","Add",{cancel:"Cancel",blue:true}))return;
 rows.push(v);save();render();anim($("#t tr:last-child"),"newrow",500);clearForm();toast("Row added")}
 function copy(txt,btn){const ok=()=>{toast("Copied. Paste into column C of the sheet.");anim(btn,"good",700)};
 const fb=()=>{const a=document.createElement("textarea");a.value=txt;document.body.appendChild(a);a.select();try{document.execCommand("copy");ok()}catch(e){toast("Copy failed")}a.remove()};
@@ -440,7 +472,7 @@ function eRender(){
   ePreview();
 }
 async function eCall(data){
-  if(!mcode){mcode=(prompt("Enter the e-mail code")||"").trim();if(!mcode)return null}
+  if(!mcode){mcode=(await ask("E-mail code","Enter the e-mail code to continue.","Unlock",{input:true,cancel:"Cancel",blue:true})||"").trim();if(!mcode)return null}
   let s=null;
   try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(Object.assign({code:mcode},data))});s=await r.json()}catch(e){}
   if(!s){toast("Could not connect");return null}
@@ -472,7 +504,7 @@ async function eSendWeek(off,b){
   if(eReady){
     const names=ppl.filter(p=>mails[p]&&eDays(p,off).length);
     if(!names.length)toast("Nobody with a day off has an e-mail");
-    else if(confirm("Send day off e-mail to:\n\n"+names.join("\n"))&&await eSaveMails()){
+    else if(await ask("Send day off e-mail?","To: "+names.join(", "),"Send",{cancel:"Cancel",blue:true})&&await eSaveMails()){
       await chain;
       const s=await eCall({mail:"send",week:off,names:names});
       if(s){toast("Sent "+s.sent+" e-mail"+(s.sent===1?"":"s"));anim(b,"good",700)}
@@ -528,7 +560,7 @@ async function post(ops,retry){
   try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({code:CODE,ops:ops})});s=await r.json()}catch(e){}
   if(s&&s.error&&!retry){
     CODE="";try{localStorage.removeItem("rcode")}catch(e){}
-    const c=prompt("Enter the team edit code");
+    const c=await ask("Team edit code","Enter the team edit code to save changes.","Save",{input:true,cancel:"Cancel",blue:true});
     if(c){CODE=c.trim();try{localStorage.setItem("rcode",CODE)}catch(e){}return post(ops,1)}
   }
   pending--;
