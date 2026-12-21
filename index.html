@@ -96,9 +96,21 @@ header button .ic{background:none;padding:0;margin:0;border-radius:0}
 #rs .rw{flex:1;max-height:none;min-height:320px}
 #rs .rw th,#rs .rw td{padding:14px 8px;font-size:13px;min-width:88px}
 #rs .rw th.nm,#rs .rw td.nm{min-width:200px;font-size:14px}
+#em{display:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:10px 20px;flex:1;align-items:start}
+@media(max-width:1000px){#em{grid-template-columns:1fr;padding:12px}}
+.er{display:flex;align-items:center;gap:8px;margin-top:8px}.er span{width:140px;flex:none;font-weight:600;font-size:13px}
+#eprev{width:100%;height:600px;border:1px solid var(--bd);border-radius:4px;background:#fff}
+#em select{font:inherit;padding:6px 10px;border:1px solid #cfd6e0;border-radius:4px;background:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+main{grid-template-columns:minmax(0,1fr)}
+#bp{flex:1;display:flex;flex-direction:column;padding:10px 20px}
+#bp>section{flex:1}
+#em{align-items:stretch}
+#em>.card{display:flex;flex-direction:column;margin-bottom:0}
+#eprev{flex:1;height:auto;min-height:520px}
 </style></head><body>
 <header><h1>Team Desk</h1><button id="rf" title="Get the latest roster from everyone"><span class="ic" style="display:inline-block;line-height:1">↻</span> Refresh</button><span id="online">● … online</span></header>
-<div id="tabs"><button class="tab on" data-t="mn">Cancellations</button><button class="tab" data-t="rs">Roster</button></div>
+<div id="tabs"><button class="tab on" data-t="mn">Cancellations</button><button class="tab" data-t="bp">Break Plan</button><button class="tab" data-t="rs">Roster</button><button class="tab" data-t="em">E-mail</button></div>
 <main id="mn">
 <section>
 <div class="card"><h2><b>1</b>Paste page text<em>Copy the seller page and the order page with Ctrl+A, Ctrl+C</em></h2>
@@ -110,6 +122,8 @@ header button .ic{background:none;padding:0;margin:0;border-radius:0}
 <div class="bar"><button class="big" id="bA">Add row</button><button class="o" id="bT">Copy this row</button></div>
 <div class="hint" style="margin-top:6px">Shortcut: <kbd>Ctrl</kbd> + <kbd>Enter</kbd> adds the row.</div></div>
 </section>
+</main>
+<div id="bp" style="display:none">
 <section id="s2">
 <div class="card" id="c4"><h2><b>3</b>Break plan<em>Tap names under each time</em></h2>
 <div id="bk"></div>
@@ -119,7 +133,7 @@ header button .ic{background:none;padding:0;margin:0;border-radius:0}
 <div id="bout" style="min-height:90px;border:1px solid #cfd6e0;border-radius:4px;padding:6px 10px;background:#fff;white-space:pre-wrap;line-height:1.4;font-size:13px"></div>
 <div class="bar" style="margin-top:8px"><button class="big" id="bCopy" style="padding:7px 20px">Copy plan</button><button class="o" id="bClr" style="padding:7px 16px">Clear plan</button></div></div>
 </section>
-</main>
+</div>
 <div id="rs" style="display:none">
 <div class="card"><h2><b>R</b>Roster<em>Pick OFF or a leave type, then click cells. Click a filled cell again to remove it. Click a date to fill the day, a name to fill the row.</em></h2>
 <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -129,11 +143,20 @@ header button .ic{background:none;padding:0;margin:0;border-radius:0}
 </div>
 <div style="display:flex;gap:8px;margin-top:10px"><input id="rnew" placeholder="Add a team member" autocomplete="off" style="padding:5px 10px"><button class="o" id="rAdd" style="white-space:nowrap;padding:5px 14px">Add member</button></div>
 <div class="rw" id="rtab" style="margin-top:10px"></div>
-<div class="bar"><button class="big" id="rCopy">Copy roster</button><button class="o" id="rClr">Clear roster</button></div>
-<div class="hint">Copy roster copies off and leave days for this week and next week as a Name and Day table, ready to paste.</div>
+<div class="bar"><button class="big" id="rCopy">Copy roster</button><button class="big" id="rSend">Send e-mail</button><button class="o" id="rClr">Clear roster</button></div>
+<div class="hint">Copy roster copies off and leave days for the current week (Monday to Sunday) as a Name and Day table, ready to paste.</div>
 </div></div>
+<div id="em">
+<div class="card"><h2><b>E</b>Team e-mail<em id="estat">Locked</em></h2>
+<div id="elist"></div>
+<div class="bar"><button class="o" id="eLoad">Unlock</button><button class="big" id="eSave" disabled>Save e-mails</button></div>
+<div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap"><select id="eweek"><option value="0">This week</option><option value="1">Next week</option></select><button class="big" id="eSend" disabled>Send day off e-mails</button></div>
+<div class="hint">Each person with an OFF or leave day that week, and a saved e-mail, gets their own message. The regular Saturday OFF is not listed.</div></div>
+<div class="card"><h2><b>P</b>Preview<em><select id="ewho"></select></em></h2>
+<iframe id="eprev" title="E-mail preview"></iframe></div>
+</div>
 <div style="display:none"><div class="w" id="t"></div><button id="bAll"></button><button id="bD"></button></div>
-<footer><b>Private:</b> your pasted text never leaves your browser. Only the team list and roster are saved in your Google Sheet, plus an anonymous online counter.</footer>
+<footer><b>Private:</b> your pasted text never leaves your browser. Only the team list, roster and team e-mails are saved in your Google Sheet, plus an anonymous online counter.</footer>
 <div id="mdl"><div class="mbox"><div class="mic">!</div><h3 id="mt"></h3><p id="mm"></p><div class="mbtn"><button class="o" id="mk">Keep</button><button id="mr">Remove</button></div></div></div>
 <div id="toast"></div>
 <script>
@@ -262,11 +285,15 @@ function saveColors(){try{const o={};RV.forEach(r=>o[r[0]]=[r[1],r[2]]);localSto
 (function(){const d=new Date();$("#rmonth").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")})();
 function rDays(){
   const v=$("#rmonth").value;if(!v)return[];
-  const [y,m]=v.split("-").map(Number),n=new Date(y,m,0).getDate();
-  return Array.from({length:n},(_,i)=>{
-    const d=new Date(y,m-1,i+1);
-    return{k:v+"-"+String(i+1).padStart(2,"0"),d:i+1,w:d.toLocaleDateString("en",{weekday:"short"}),mo:d.toLocaleDateString("en",{month:"short"}),we:d.getDay()===6}
-  });
+  const [y,m]=v.split("-").map(Number),pad=x=>String(x).padStart(2,"0");
+  const first=new Date(y,m-1,1),last=new Date(y,m,0);
+  const s=new Date(y,m-1,1-(first.getDay()+6)%7);
+  const e=new Date(y,m,(7-last.getDay())%7);
+  const L=[];
+  for(let d=new Date(s);d<=e;d.setDate(d.getDate()+1)){
+    L.push({k:d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()),d:d.getDate(),w:d.toLocaleDateString("en",{weekday:"short"}),mo:d.toLocaleDateString("en",{month:"short"}),we:d.getDay()===6});
+  }
+  return L;
 }
 const rDef=k=>new Date(k+"T00:00:00").getDay()===6?"OFF":"9am-6pm";
 const rGet=(p,k)=>ro[p+"|"+k]||rDef(k);
@@ -287,12 +314,10 @@ function rRender(){
 }
 function rWeek(){
   const D=rDays();if(!D.length)return null;
-  const n=new Date(),tk=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0");
-  const ti=D.findIndex(x=>x.k===tk),wd=k=>new Date(k+"T00:00:00").getDay();
-  let a,b;
-  if(ti>=0){a=Math.max(0,ti-wd(D[ti].k));b=Math.min(D.length-1,ti+6-wd(D[ti].k))}
-  else{a=0;b=Math.min(D.length-1,6-wd(D[0].k))}
-  return{D,a,b};
+  const s=rRange().s,pad=x=>String(x).padStart(2,"0");
+  const k=s.getFullYear()+"-"+pad(s.getMonth()+1)+"-"+pad(s.getDate());
+  const a=Math.max(0,D.findIndex(x=>x.k===k));
+  return{D,a};
 }
 function rScroll(){
   const w=rWeek();if(!w)return;
@@ -301,11 +326,9 @@ function rScroll(){
   box.scrollLeft=th.getBoundingClientRect().left-box.getBoundingClientRect().left+box.scrollLeft-nm.offsetWidth;
 }
 function rRange(){
-  const v=$("#rmonth").value;if(!v)return null;
-  const [y,m]=v.split("-").map(Number),n=new Date();
-  const cur=n.getFullYear()===y&&n.getMonth()===m-1;
-  const s=cur?new Date(n.getFullYear(),n.getMonth(),n.getDate()-n.getDay()):new Date(y,m-1,1);
-  const e=new Date(s.getFullYear(),s.getMonth(),s.getDate()+(6-s.getDay())+7);
+  const n=new Date();
+  const s=new Date(n.getFullYear(),n.getMonth(),n.getDate()-(n.getDay()+6)%7);
+  const e=new Date(s.getFullYear(),s.getMonth(),s.getDate()+6);
   return{s,e};
 }
 function rFill(pairs){
@@ -335,7 +358,7 @@ $("#rtab").addEventListener("click",e=>{
   let ops;
   if(c)ops=rFill([[ppl[+c.dataset.p],c.dataset.k]]);
   else if(th)ops=rFill(ppl.map(p=>[p,th.dataset.k]));
-  else if(nm)ops=rFill(D.map(x=>[ppl[+nm.dataset.p],x.k]));
+  else if(nm)ops=rFill(D.filter(x=>x.k.startsWith($("#rmonth").value)).map(x=>[ppl[+nm.dataset.p],x.k]));
   else return;
   rRender();send(ops);
 });
@@ -377,10 +400,89 @@ $("#tabs").addEventListener("click",e=>{
   document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));
   $("#mn").style.display=b.dataset.t=="mn"?"":"none";
   $("#rs").style.display=b.dataset.t=="rs"?"":"none";
+  $("#bp").style.display=b.dataset.t=="bp"?"":"none";
+  $("#em").style.display=b.dataset.t=="em"?"grid":"none";
+  if(b.dataset.t=="em"){eRender();if(mcode&&!eReady)eLoad()}
   if(b.dataset.t=="rs"){rRender();rScroll()}
 });
 rRender();
 /* ===== End roster ===== */
+
+/* ===== E-mail ===== */
+const LOGO="https://raw.githubusercontent.com/ghanshyambista80-ship-it/tool/main/kaaziventures.png";
+let mails={},eReady=false,mcode="";
+try{mcode=localStorage.getItem("mcode")||""}catch(e){}
+function eDays(p,off){
+  const s=rRange().s,pad=x=>String(x).padStart(2,"0"),L=[];
+  for(let i=0;i<7;i++){
+    const d=new Date(s.getFullYear(),s.getMonth(),s.getDate()+off*7+i);
+    const v=rGet(p,d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()));
+    if(v!=="9am-6pm"&&!(v==="OFF"&&d.getDay()===6))L.push({day:d.toLocaleDateString("en",{weekday:"long"}),date:d.toLocaleDateString("en",{month:"short",day:"numeric",year:"numeric"}),type:v==="OFF"?"Day off":v});
+  }
+  return L;
+}
+function eHtml(name,L){
+  const box=L.map(x=>'<div style="border:1px solid #333;border-radius:8px;padding:14px;margin:0 auto 10px;max-width:220px;text-align:center"><div style="color:#888;font-size:11px;letter-spacing:2px;text-transform:uppercase">'+esc(x.type)+'</div><div style="color:#4a8cff;font-size:24px;font-weight:bold;margin-top:8px">'+esc(x.day)+'</div><div style="color:#ddd;font-size:13px;margin-top:4px">'+esc(x.date)+'</div></div>').join("");
+  return '<div style="max-width:416px;margin:0 auto;font-family:Arial,sans-serif;border-radius:10px;overflow:hidden;background:#111"><div style="background:#064183;color:#fff;padding:20px 23px"><img src="'+LOGO+'" width="45" height="45" alt="" style="border-radius:50%;background:#fff"><div style="font-size:18px;font-weight:bold;margin-top:12px">Team Desk</div><div style="font-size:11px;margin-top:4px">Team roster</div></div><div style="padding:23px;color:#ddd"><div style="color:#fff;font-size:19px;font-weight:bold">Your day off</div><p style="font-size:13px;line-height:1.6">Hello '+esc(name)+' Ji, here is your day off plan.</p>'+box+'<div style="border-top:1px solid #333;margin-top:18px;padding-top:12px;color:#888;font-size:11px">If something looks wrong, please tell your team lead.</div></div><div style="background:#064183;color:#fff;text-align:center;font-size:11px;padding:14px">&copy; '+new Date().getFullYear()+' Team Desk. All rights reserved.</div></div>';
+}
+function ePreview(){
+  const p=$("#ewho").value;if(!p){$("#eprev").srcdoc="";return}
+  const L=eDays(p,+$("#eweek").value);
+  $("#eprev").srcdoc=L.length?eHtml(p,L):'<p style="font-family:Arial;color:#6b7280;text-align:center">No off or leave day for this week, so no e-mail will be sent.</p>';
+}
+function eRender(){
+  $("#elist").innerHTML=ppl.map(p=>`<div class="er"><span>${esc(p)}</span><input type="email" data-em="${esc(p)}" value="${esc(mails[p]||"")}" placeholder="${eReady?"name@example.com":"Unlock to edit"}" ${eReady?"":"disabled"}></div>`).join("");
+  const w=$("#ewho").value;
+  $("#ewho").innerHTML=ppl.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join("");
+  if(ppl.includes(w))$("#ewho").value=w;
+  $("#eSave").disabled=$("#eSend").disabled=!eReady;
+  $("#estat").textContent=eReady?"Unlocked":"Locked";
+  ePreview();
+}
+async function eCall(data){
+  if(!mcode){mcode=(prompt("Enter the e-mail code")||"").trim();if(!mcode)return null}
+  let s=null;
+  try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(Object.assign({code:mcode},data))});s=await r.json()}catch(e){}
+  if(!s){toast("Could not connect");return null}
+  if(s.error){
+    if(s.error==="code"){mcode="";try{localStorage.removeItem("mcode")}catch(e){}toast("Wrong e-mail code")}
+    else toast(s.error);
+    return null;
+  }
+  if(!s.mails&&s.sent===undefined){toast("Update and redeploy the Apps Script first");return null}
+  try{localStorage.setItem("mcode",mcode)}catch(e){}
+  return s;
+}
+async function eLoad(){
+  const s=await eCall({mail:"list"});if(!s)return;
+  mails=s.mails;eReady=true;eRender();
+}
+async function eSaveMails(){
+  const s=await eCall({mail:"save",mails:mails});if(!s)return false;
+  mails=s.mails;eRender();return true;
+}
+$("#eLoad").onclick=eLoad;
+$("#elist").addEventListener("input",e=>{if(e.target.dataset.em)mails[e.target.dataset.em]=e.target.value.trim()});
+$("#eSave").onclick=async()=>{if(await eSaveMails())toast("E-mails saved")};
+$("#ewho").addEventListener("change",ePreview);
+$("#eweek").addEventListener("change",ePreview);
+async function eSendWeek(off,b){
+  b.disabled=true;
+  if(!eReady)await eLoad();
+  if(eReady){
+    const names=ppl.filter(p=>mails[p]&&eDays(p,off).length);
+    if(!names.length)toast("Nobody with a day off has an e-mail");
+    else if(confirm("Send day off e-mail to:\n\n"+names.join("\n"))&&await eSaveMails()){
+      await chain;
+      const s=await eCall({mail:"send",week:off,names:names});
+      if(s){toast("Sent "+s.sent+" e-mail"+(s.sent===1?"":"s"));anim(b,"good",700)}
+    }
+  }
+  b.disabled=b.id==="eSend"&&!eReady;
+}
+$("#eSend").onclick=e=>eSendWeek(+$("#eweek").value,e.currentTarget);
+$("#rSend").onclick=e=>eSendWeek(0,e.currentTarget);
+/* ===== End e-mail ===== */
 
 /* ===== Online counter ===== */
 const API="https://script.google.com/macros/s/AKfycbxVQyPD_hanCx7bffmf6_ucqp31uktS8cVSs_x8LgrqqZZ4vevD_Yr-J9IAttzNaTIKgA/exec";
@@ -406,7 +508,7 @@ document.addEventListener("visibilitychange",ping);
 let ver=-1,pending=0,seq=0,CODE="",chain=Promise.resolve();
 try{CODE=localStorage.getItem("rcode")||""}catch(e){}
 const live=()=>/^https?:/.test(API);
-function applyState(s){ppl=s.ppl;ro=s.ro;ver=s.ver;pick=pick.map(a=>a.filter(p=>ppl.includes(p)));bRender();rRender()}
+function applyState(s){ppl=s.ppl;ro=s.ro;ver=s.ver;pick=pick.map(a=>a.filter(p=>ppl.includes(p)));bRender();rRender();if(!(document.activeElement&&document.activeElement.dataset.em))eRender()}
 async function pull(){
   if(!live()||pending||document.hidden)return;
   const my=seq;
@@ -438,4 +540,16 @@ pull();setInterval(pull,20000);document.addEventListener("visibilitychange",pull
 
 
 $("#rf").onclick=async()=>{anim($("#rf .ic"),"spin",700);if(!live()){toast("Not connected");return}ver=-1;await pull();toast("Roster updated")};
+
+/* ===== Click animation ===== */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button,.rw td.c,.rw span.x,.rw th");
+  if(!b||b.disabled)return;
+  const r=b.getBoundingClientRect(),f=document.createElement("div");
+  f.className="clickfx";
+  f.style.cssText="position:fixed;pointer-events:none;z-index:300;background:rgba(74,140,255,.45);left:"+r.left+"px;top:"+r.top+"px;width:"+r.width+"px;height:"+r.height+"px;border-radius:"+getComputedStyle(b).borderRadius;
+  document.body.appendChild(f);
+  f.animate([{opacity:1,transform:"scale(.92)",boxShadow:"0 0 0 0 rgba(74,140,255,.8)"},{opacity:0,transform:"scale(1.08)",boxShadow:"0 0 0 10px rgba(74,140,255,0)"}],{duration:500,easing:"ease-out"}).onfinish=()=>f.remove();
+},true);
+/* ===== End click animation ===== */
 </script></body></html>
