@@ -98,7 +98,7 @@ header button .ic{background:none;padding:0;margin:0;border-radius:0}
 #rs .rw th.nm,#rs .rw td.nm{min-width:200px;font-size:14px}
 #em{display:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:10px 20px;flex:1;align-items:start}
 @media(max-width:1000px){#em{grid-template-columns:1fr;padding:12px}}
-.er{display:flex;align-items:center;gap:8px;margin-top:8px}.er span{width:140px;flex:none;font-weight:600;font-size:13px}
+.er{display:flex;align-items:center;gap:8px;margin-top:8px}.er button{padding:4px 10px;color:#b42318}.er span{width:140px;flex:none;font-weight:600;font-size:13px}
 #eprev{width:100%;height:600px;border:1px solid var(--bd);border-radius:4px;background:#fff}
 #em select{font:inherit;padding:6px 10px;border:1px solid #cfd6e0;border-radius:4px;background:#fff}
 button:disabled{opacity:.45;cursor:not-allowed}
@@ -176,8 +176,9 @@ footer{font-size:10px;padding-bottom:4px}
 <div id="em">
 <div class="card"><h2><b>E</b>Team e-mail<em id="estat"></em></h2>
 <div id="elist"></div>
+<div class="bar"><button class="big" id="eSave">Save e-mails</button></div>
 <div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap"><select id="eweek"><option value="0">This week</option><option value="1">Next week</option></select><button class="big" id="eSend">Send day off e-mails</button></div>
-<div class="hint">Each person with an OFF or leave day that week, and an address in the Google Sheet, gets their own message. Add addresses in the sheet tab named Email. The regular Saturday OFF is not listed.</div></div>
+<div class="hint">Each person with an OFF or leave day that week, and a saved e-mail, gets their own message. Saved addresses stay hidden. Type a new one to change it, or press ✕ to remove it. The regular Saturday OFF is not listed.</div></div>
 <div class="card"><h2><b>P</b>Preview<em><select id="ewho"></select></em></h2>
 <iframe id="eprev" title="E-mail preview"></iframe></div>
 </div>
@@ -441,7 +442,7 @@ rRender();
 
 /* ===== E-mail ===== */
 const LOGO="https://raw.githubusercontent.com/ghanshyambista80-ship-it/tool/main/kaaziventures.png";
-let have=[],eReady=false;
+let have=[],eReady=false,typed={};
 function eDays(p,off){
   const s=rRange().s,pad=x=>String(x).padStart(2,"0"),L=[];
   for(let i=0;i<7;i++){
@@ -461,7 +462,9 @@ function ePreview(){
   $("#eprev").srcdoc=L.length?eHtml(p,L):'<p style="font-family:Arial;color:#6b7280;text-align:center">No off or leave day for this week, so no e-mail will be sent.</p>';
 }
 function eRender(){
-  $("#elist").innerHTML=ppl.map(p=>`<div class="er"><span>${esc(p)}</span>${!eReady?"":have.includes(p)?'<b style="color:var(--ok)">E-mail saved</b>':'<b style="color:var(--mut)">No e-mail</b>'}</div>`).join("");
+  const a=document.activeElement,cur=a&&a.dataset?a.dataset.em:null;
+  $("#elist").innerHTML=ppl.map(p=>`<div class="er"><span>${esc(p)}</span><input type="email" data-em="${esc(p)}" value="${esc(typed[p]||"")}" placeholder="${have.includes(p)?"Saved ✓ (type to change)":"name@example.com"}">${have.includes(p)?`<button class="o" data-del="${esc(p)}" title="Remove e-mail">✕</button>`:""}</div>`).join("");
+  if(cur){const el=[...document.querySelectorAll("#elist input")].find(x=>x.dataset.em===cur);if(el)el.focus()}
   const w=$("#ewho").value;
   $("#ewho").innerHTML=ppl.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join("");
   if(ppl.includes(w))$("#ewho").value=w;
@@ -479,6 +482,22 @@ async function eLoad(){
   const s=await eCall({mail:"list"});if(!s)return false;
   have=s.have;eReady=true;eRender();return true;
 }
+$("#elist").addEventListener("input",e=>{if(e.target.dataset.em)typed[e.target.dataset.em]=e.target.value.trim()});
+$("#elist").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-del]");if(!b)return;
+  const n=b.dataset.del;
+  if(!await ask("Remove e-mail?",n+" will stop getting day off e-mails.","Remove",{cancel:"Cancel"}))return;
+  const s=await eCall({mail:"save",mails:{[n]:""}});if(s){have=s.have;eRender();toast("E-mail removed")}
+});
+$("#eSave").onclick=async()=>{
+  const names=Object.keys(typed).filter(n=>typed[n]);
+  if(!names.length){toast("Type an e-mail first");return}
+  const bad=names.find(n=>!/^[^\s@,;=+]+@[^\s@,;]+\.[^\s@,;]+$/.test(typed[n]));
+  if(bad){toast("Check the e-mail for "+bad);return}
+  const s=await eCall({mail:"save",mails:Object.fromEntries(names.map(n=>[n,typed[n]]))});
+  if(!s)return;
+  have=s.have;typed={};eRender();toast("E-mails saved");
+};
 $("#ewho").addEventListener("change",ePreview);
 $("#eweek").addEventListener("change",ePreview);
 async function eSendWeek(off,b){
