@@ -76,6 +76,7 @@ footer b{color:var(--ok)}
 .rw th.we{background:#fdeec4}
 .rw td.nm{color:var(--tx)}
 .rw td.c.sel{box-shadow:inset 0 0 0 3px #154182}
+.rw span.x{color:#b42318;margin-left:8px;cursor:pointer;font-weight:400}
 </style></head><body>
 <header><h1 id="hd" title="Click to reset and paste new data" style="cursor:pointer;user-select:none;background:rgba(255,255,255,.15);padding:6px 14px;border-radius:6px"><span class="ic" style="display:inline-block;background:none;padding:0;margin:0 6px 0 0;border-radius:0;line-height:1">↻</span>Cancellation Row Builder</h1><span id="online">● … online</span></header>
 <div id="tabs"><button class="tab on" data-t="mn">Cancellations</button><button class="tab" data-t="rs">Roster</button></div>
@@ -107,12 +108,13 @@ footer b{color:var(--ok)}
 <div class="chips" id="rbrush" style="margin:0"></div>
 <label style="margin:0;font-size:13px">Color <input type="color" id="rcol" title="Change the color of the selected brush" style="width:38px;height:30px;padding:0;border:1px solid #cfd6e0;cursor:pointer"></label>
 </div>
+<div style="display:flex;gap:8px;margin-top:10px"><input id="rnew" placeholder="Add a team member" autocomplete="off" style="padding:5px 10px"><button class="o" id="rAdd" style="white-space:nowrap;padding:5px 14px">Add member</button></div>
 <div class="rw" id="rtab" style="margin-top:10px"></div>
 <div class="bar"><button class="big" id="rCopy">Copy roster</button><button class="o" id="rClr">Clear roster</button></div>
 <div class="hint">Copy roster gives a tab-separated table you can paste into the sheet.</div>
 </div></div>
 <div style="display:none"><div class="w" id="t"></div><button id="bAll"></button><button id="bD"></button></div>
-<footer><b>Private:</b> your pasted text never leaves your browser and nothing is stored. Only an anonymous online counter is pinged.</footer>
+<footer><b>Private:</b> your pasted text never leaves your browser. Only the team list and roster are saved in your Google Sheet, plus an anonymous online counter.</footer>
 <div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s);
@@ -191,8 +193,8 @@ $("#bk").addEventListener("click",e=>{
 $("#bAdd").onclick=()=>{
   const n=$("#bnew").value.trim().replace(/\s+Ji$/i,"");
   if(!n)return;
-  if(!ppl.includes(n))ppl.push(n);
-  $("#bnew").value="";bRender();
+  if(!ppl.includes(n)){ppl.push(n);send([{t:"add",n:n}])}
+  $("#bnew").value="";bRender();rRender();
 };
 $("#bnew").addEventListener("keydown",e=>{if(e.key=="Enter"){e.preventDefault();$("#bAdd").click()}});
 $("#brm").addEventListener("click",e=>{
@@ -201,7 +203,9 @@ $("#brm").addEventListener("click",e=>{
   if(!confirm("Remove "+n+"?"))return;
   ppl=ppl.filter(p=>p!==n);
   pick=pick.map(a=>a.filter(p=>p!==n));
-  bRender();
+  Object.keys(ro).forEach(k=>{if(k.startsWith(n+"|"))delete ro[k]});
+  send([{t:"rm",n:n}]);
+  bRender();rRender();
 });
 $("#bClr").onclick=()=>{pick=SL.map(()=>[]);bRender()};
 $("#bCopy").onclick=async e=>{
@@ -238,7 +242,7 @@ function rRender(){
   const D=rDays();
   let h='<table><tr><th class="nm">Name</th>'+D.map(x=>`<th class="${x.we?'we':''}" data-k="${x.k}">${x.w}<br>${x.mo} ${x.d}</th>`).join("")+"</tr>";
   ppl.forEach((p,pi)=>{
-    h+=`<tr><td class="nm" data-p="${pi}">${esc(p)}</td>`+D.map(x=>{
+    h+=`<tr><td class="nm" data-p="${pi}">${esc(p)}<span class="x" data-rm="${pi}" title="Remove from team">✕</span></td>`+D.map(x=>{
       const v=rGet(p,x.k),r=RV.find(z=>z[0]==v),sel=ro[p+"|"+x.k]?" sel":"";
       return `<td class="c${sel}" data-p="${pi}" data-k="${x.k}" style="${r?'background:'+r[1]+';color:'+r[2]:''}">${v}</td>`;
     }).join("")+"</tr>";
@@ -247,22 +251,43 @@ function rRender(){
   $("#rtab").innerHTML=h;
 }
 function rFill(pairs){
-  const b=RV[brush][0];
+  const b=RV[brush][0],ops=[];
   const all=pairs.every(([p,k])=>rGet(p,k)===b);
-  pairs.forEach(([p,k])=>{const key=p+"|"+k;if(all||b===rDef(k))delete ro[key];else ro[key]=b});
+  pairs.forEach(([p,k])=>{const key=p+"|"+k;if(all||b===rDef(k)){delete ro[key];ops.push({t:"del",k:key})}else{ro[key]=b;ops.push({t:"set",k:key,v:b})}});
+  return ops;
 }
 $("#rbrush").addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(b){brush=+b.dataset.b;rRender()}});
 $("#rcol").addEventListener("input",e=>{RV[brush][1]=e.target.value;RV[brush][2]=rTxt(e.target.value);rRender()});
 $("#rtab").addEventListener("click",e=>{
+  const rm=e.target.closest("[data-rm]");
+  if(rm){
+    const n=ppl[+rm.dataset.rm];
+    if(!n||!confirm("Remove "+n+" from the team?"))return;
+    ppl=ppl.filter(p=>p!==n);
+    pick=pick.map(a=>a.filter(p=>p!==n));
+    Object.keys(ro).forEach(k=>{if(k.startsWith(n+"|"))delete ro[k]});
+    send([{t:"rm",n:n}]);
+    bRender();rRender();return;
+  }
   const D=rDays(),c=e.target.closest("td.c"),th=e.target.closest("th[data-k]"),nm=e.target.closest("td.nm[data-p]");
-  if(c)rFill([[ppl[+c.dataset.p],c.dataset.k]]);
-  else if(th)rFill(ppl.map(p=>[p,th.dataset.k]));
-  else if(nm)rFill(D.map(x=>[ppl[+nm.dataset.p],x.k]));
+  let ops;
+  if(c)ops=rFill([[ppl[+c.dataset.p],c.dataset.k]]);
+  else if(th)ops=rFill(ppl.map(p=>[p,th.dataset.k]));
+  else if(nm)ops=rFill(D.map(x=>[ppl[+nm.dataset.p],x.k]));
   else return;
-  rRender();
+  rRender();send(ops);
 });
 $("#rmonth").addEventListener("change",rRender);
-$("#rClr").onclick=()=>{if(confirm("Reset the whole roster?")){ro={};rRender()}};
+function rAddName(){
+  const n=$("#rnew").value.trim().replace(/\s+Ji$/i,"");
+  if(!n)return;
+  if(ppl.includes(n)){toast("Already in the team");return}
+  ppl.push(n);send([{t:"add",n:n}]);$("#rnew").value="";
+  bRender();rRender();toast(n+" added");
+}
+$("#rAdd").onclick=rAddName;
+$("#rnew").addEventListener("keydown",e=>{if(e.key=="Enter"){e.preventDefault();rAddName()}});
+$("#rClr").onclick=()=>{if(confirm("Reset the whole roster?")){ro={};rRender();send([{t:"clear"}])}};
 $("#rCopy").onclick=e=>{
   const b=e.currentTarget,D=rDays();if(!D.length)return;
   const t=["Name"].concat(D.map(x=>x.mo+" "+x.d)).join("\t")+"\n"+ppl.map(p=>[p].concat(D.map(x=>rGet(p,x.k))).join("\t")).join("\n");
@@ -294,6 +319,32 @@ async function ping(){
 ping();
 setInterval(ping,60000);
 /* ===== End online counter ===== */
+
+/* ===== Live sync ===== */
+let ver=-1,pending=0,CODE="";
+try{CODE=localStorage.getItem("rcode")||""}catch(e){}
+const live=()=>/^https?:/.test(API);
+function applyState(s){ppl=s.ppl;ro=s.ro;ver=s.ver;pick=pick.map(a=>a.filter(p=>ppl.includes(p)));bRender();rRender()}
+async function pull(){
+  if(!live()||pending||document.hidden)return;
+  try{const r=await fetch(API+"?get=1&v="+ver);const s=await r.json();if(s.same)ver=s.ver;else if(s.ppl)applyState(s)}catch(e){}
+}
+async function send(ops,retry){
+  if(!live())return;
+  let s=null;pending++;
+  try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({code:CODE,ops:ops})});s=await r.json()}catch(e){toast("Could not save")}
+  pending--;
+  if(!s)return;
+  if(s.error){
+    CODE="";try{localStorage.removeItem("rcode")}catch(e){}
+    if(!retry){const c=prompt("Enter the team edit code");if(c){CODE=c.trim();try{localStorage.setItem("rcode",CODE)}catch(e){}return send(ops,1)}}
+    toast("Wrong code, changes not saved");ver=-1;pull();return;
+  }
+  applyState(s);
+}
+pull();setInterval(pull,20000);document.addEventListener("visibilitychange",pull);
+/* ===== End live sync ===== */
+
 
 $("#hd").onclick=()=>{anim($("#hd .ic"),"spin",700);reason=R[0][0];chips();clearForm(true);pick=SL.map(()=>[]);bRender();if(document.activeElement)document.activeElement.blur();toast("Ready. Paste new data.")};
 </script></body></html>
