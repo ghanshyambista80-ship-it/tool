@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cancellation Row Builder</title>
+<title>Team Desk</title>
 <meta name="claude:search" content="A small internal tool for support staff. Paste seller and order page text to build cancellation rows, plan team breaks by time slot, and paint a monthly team roster grid. Looks like a blue-header dashboard with cards and coloured chips.">
 <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/ghanshyambista80-ship-it/tool/main/KV.png">
 <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/ghanshyambista80-ship-it/tool/main/KV.png">
@@ -61,6 +61,9 @@ main>section:first-child>.card:first-child textarea{height:auto;min-height:80px}
 #bk .chip.on{background:#fdeec4}
 footer{text-align:center;color:var(--mut);font-size:11px;padding:2px 24px 6px}
 footer b{color:var(--ok)}
+header button{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35);padding:5px 14px}
+header #online{background:rgba(255,255,255,.2)}
+header #online.on{background:#1a9b57;color:#fff;font-weight:600}
 #tabs{display:flex;gap:6px;padding:8px 20px 0}
 .tab{background:#fff;color:var(--tx);border-color:#cfd6e0}
 .tab.on{background:var(--pri);color:#fff;border-color:var(--pri)}
@@ -78,7 +81,7 @@ footer b{color:var(--ok)}
 .rw td.c.sel{box-shadow:inset 0 0 0 3px #154182}
 .rw span.x{color:#b42318;margin-left:8px;cursor:pointer;font-weight:400}
 </style></head><body>
-<header><h1 id="hd" title="Click to reset and paste new data" style="cursor:pointer;user-select:none;background:rgba(255,255,255,.15);padding:6px 14px;border-radius:6px"><span class="ic" style="display:inline-block;background:none;padding:0;margin:0 6px 0 0;border-radius:0;line-height:1">↻</span>Cancellation Row Builder</h1><span id="online">● … online</span></header>
+<header><h1>Team Desk</h1><button id="rf" title="Get the latest roster from everyone"><span class="ic" style="display:inline-block;line-height:1">↻</span> Refresh</button><span id="online">● … online</span></header>
 <div id="tabs"><button class="tab on" data-t="mn">Cancellations</button><button class="tab" data-t="rs">Roster</button></div>
 <main id="mn">
 <section>
@@ -311,9 +314,9 @@ async function ping(){
   try{
     const r=await fetch(API+"?hb="+SID);
     const j=await r.json();
-    $("#online").textContent="● "+j.online+" online";
+    $("#online").textContent="● "+j.online+" online";$("#online").classList.add("on");
   }catch(e){
-    $("#online").textContent="● offline";
+    $("#online").textContent="● offline";$("#online").classList.remove("on");
   }
 }
 ping();
@@ -346,5 +349,5 @@ pull();setInterval(pull,20000);document.addEventListener("visibilitychange",pull
 /* ===== End live sync ===== */
 
 
-$("#hd").onclick=()=>{anim($("#hd .ic"),"spin",700);reason=R[0][0];chips();clearForm(true);pick=SL.map(()=>[]);bRender();if(document.activeElement)document.activeElement.blur();toast("Ready. Paste new data.")};
+$("#rf").onclick=async()=>{anim($("#rf .ic"),"spin",700);if(!live()){toast("Not connected");return}ver=-1;await pull();toast("Roster updated")};
 </script></body></html>
