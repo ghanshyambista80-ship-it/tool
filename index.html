@@ -257,6 +257,8 @@ bRender();
 /* ===== Roster ===== */
 const RV=[["9am-6pm","#a9b87a","#1f2937"],["OFF","#5b6b8c","#ffffff"],["Annual Leave","#c8561e","#ffffff"],["Sick Leave","#e0a100","#ffffff"]];
 let brush=0,ro={};
+try{const sc=JSON.parse(localStorage.getItem("rcolors")||"{}");RV.forEach(r=>{if(sc[r[0]]){r[1]=sc[r[0]][0];r[2]=sc[r[0]][1]}})}catch(e){}
+function saveColors(){try{const o={};RV.forEach(r=>o[r[0]]=[r[1],r[2]]);localStorage.setItem("rcolors",JSON.stringify(o))}catch(e){}}
 (function(){const d=new Date();$("#rmonth").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")})();
 function rDays(){
   const v=$("#rmonth").value;if(!v)return[];
@@ -290,7 +292,7 @@ function rFill(pairs){
   return ops;
 }
 $("#rbrush").addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(b){brush=+b.dataset.b;rRender()}});
-$("#rcol").addEventListener("input",e=>{RV[brush][1]=e.target.value;RV[brush][2]=rTxt(e.target.value);rRender()});
+$("#rcol").addEventListener("input",e=>{RV[brush][1]=e.target.value;RV[brush][2]=rTxt(e.target.value);saveColors();rRender()});
 $("#rtab").addEventListener("click",e=>{
   const rm=e.target.closest("[data-rm]");
   if(rm){
