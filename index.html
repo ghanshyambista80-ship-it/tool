@@ -134,7 +134,7 @@ footer{font-size:10px;padding-bottom:4px}
 }
 #mi{margin:0 0 16px;text-align:center}
 #mr.blue{background:var(--pri);border-color:var(--pri)}
-.mic.blue{background:#dde8f3;color:var(--pri)}
+.mic.blue{background:none}.mic img{border-radius:50%;object-fit:contain}
 </style></head><body>
 <header><h1>Team Desk</h1><button id="rf" title="Get the latest roster from everyone"><span class="ic" style="display:inline-block;line-height:1">↻</span> Refresh</button><span id="online">● … online</span></header>
 <div id="tabs"><button class="tab on" data-t="mn">Cancellations</button><button class="tab" data-t="bp">Break Plan</button><button class="tab" data-t="rs">Roster</button><button class="tab" data-t="em">E-mail</button></div>
@@ -174,11 +174,10 @@ footer{font-size:10px;padding-bottom:4px}
 <div class="hint">Copy roster copies off and leave days for the current week (Monday to Sunday) as a Name and Day table, ready to paste.</div>
 </div></div>
 <div id="em">
-<div class="card"><h2><b>E</b>Team e-mail<em id="estat">Locked</em></h2>
+<div class="card"><h2><b>E</b>Team e-mail<em id="estat"></em></h2>
 <div id="elist"></div>
-<div class="bar"><button class="o" id="eLoad">Unlock</button><button class="big" id="eSave" disabled>Save e-mails</button></div>
-<div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap"><select id="eweek"><option value="0">This week</option><option value="1">Next week</option></select><button class="big" id="eSend" disabled>Send day off e-mails</button></div>
-<div class="hint">Each person with an OFF or leave day that week, and a saved e-mail, gets their own message. The regular Saturday OFF is not listed.</div></div>
+<div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap"><select id="eweek"><option value="0">This week</option><option value="1">Next week</option></select><button class="big" id="eSend">Send day off e-mails</button></div>
+<div class="hint">Each person with an OFF or leave day that week, and an address in the Google Sheet, gets their own message. Add addresses in the sheet tab named Email. The regular Saturday OFF is not listed.</div></div>
 <div class="card"><h2><b>P</b>Preview<em><select id="ewho"></select></em></h2>
 <iframe id="eprev" title="E-mail preview"></iframe></div>
 </div>
@@ -215,7 +214,7 @@ function ask(title,msg,ok,opt={}){
     $("#mt").textContent=title;$("#mm").textContent=msg;$("#mr").textContent=ok||"Remove";
     $("#mk").textContent=opt.cancel||"Keep";
     $("#mr").classList.toggle("blue",!!opt.blue);
-    $(".mic").classList.toggle("blue",!!opt.blue);$(".mic").textContent=opt.blue?"?":"!";
+    $(".mic").classList.toggle("blue",!!opt.blue);$(".mic").innerHTML=opt.blue?'<img src="'+LOGO+'" alt="" width="50" height="50">':"!";
     inp.style.display=opt.input?"":"none";inp.value="";
     m.style.display="flex";(opt.input?inp:$("#mk")).focus();
     const done=yes=>{m.style.display="none";m.onclick=null;document.removeEventListener("keydown",key);res(opt.input?(yes?inp.value:null):yes)};
@@ -434,7 +433,7 @@ $("#tabs").addEventListener("click",e=>{
   $("#rs").style.display=b.dataset.t=="rs"?"":"none";
   $("#bp").style.display=b.dataset.t=="bp"?"":"none";
   $("#em").style.display=b.dataset.t=="em"?"grid":"none";
-  if(b.dataset.t=="em"){eRender();if(mcode&&!eReady)eLoad()}
+  if(b.dataset.t=="em"){eRender();eLoad()}
   if(b.dataset.t=="rs"){rRender();rScroll()}
 });
 rRender();
@@ -442,8 +441,7 @@ rRender();
 
 /* ===== E-mail ===== */
 const LOGO="https://raw.githubusercontent.com/ghanshyambista80-ship-it/tool/main/kaaziventures.png";
-let mails={},eReady=false,mcode="";
-try{mcode=localStorage.getItem("mcode")||""}catch(e){}
+let have=[],eReady=false;
 function eDays(p,off){
   const s=rRange().s,pad=x=>String(x).padStart(2,"0"),L=[];
   for(let i=0;i<7;i++){
@@ -463,54 +461,38 @@ function ePreview(){
   $("#eprev").srcdoc=L.length?eHtml(p,L):'<p style="font-family:Arial;color:#6b7280;text-align:center">No off or leave day for this week, so no e-mail will be sent.</p>';
 }
 function eRender(){
-  $("#elist").innerHTML=ppl.map(p=>`<div class="er"><span>${esc(p)}</span><input type="email" data-em="${esc(p)}" value="${esc(mails[p]||"")}" placeholder="${eReady?"name@example.com":"Unlock to edit"}" ${eReady?"":"disabled"}></div>`).join("");
+  $("#elist").innerHTML=ppl.map(p=>`<div class="er"><span>${esc(p)}</span>${!eReady?"":have.includes(p)?'<b style="color:var(--ok)">E-mail saved</b>':'<b style="color:var(--mut)">No e-mail</b>'}</div>`).join("");
   const w=$("#ewho").value;
   $("#ewho").innerHTML=ppl.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join("");
   if(ppl.includes(w))$("#ewho").value=w;
-  $("#eSave").disabled=$("#eSend").disabled=!eReady;
-  $("#estat").textContent=eReady?"Unlocked":"Locked";
   ePreview();
 }
 async function eCall(data){
-  if(!mcode){mcode=(await ask("E-mail code","Enter the e-mail code to continue.","Unlock",{input:true,cancel:"Cancel",blue:true})||"").trim();if(!mcode)return null}
   let s=null;
-  try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(Object.assign({code:mcode},data))});s=await r.json()}catch(e){}
+  try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(data)});s=await r.json()}catch(e){}
   if(!s){toast("Could not connect");return null}
-  if(s.error){
-    if(s.error==="code"){mcode="";try{localStorage.removeItem("mcode")}catch(e){}toast("Wrong e-mail code")}
-    else toast(s.error);
-    return null;
-  }
-  if(!s.mails&&s.sent===undefined){toast("Update and redeploy the Apps Script first");return null}
-  try{localStorage.setItem("mcode",mcode)}catch(e){}
+  if(s.error==="code"||(!s.error&&!s.have&&s.sent===undefined)){toast("Update and redeploy the Apps Script first");return null}
+  if(s.error){toast(s.error);return null}
   return s;
 }
 async function eLoad(){
-  const s=await eCall({mail:"list"});if(!s)return;
-  mails=s.mails;eReady=true;eRender();
+  const s=await eCall({mail:"list"});if(!s)return false;
+  have=s.have;eReady=true;eRender();return true;
 }
-async function eSaveMails(){
-  const s=await eCall({mail:"save",mails:mails});if(!s)return false;
-  mails=s.mails;eRender();return true;
-}
-$("#eLoad").onclick=eLoad;
-$("#elist").addEventListener("input",e=>{if(e.target.dataset.em)mails[e.target.dataset.em]=e.target.value.trim()});
-$("#eSave").onclick=async()=>{if(await eSaveMails())toast("E-mails saved")};
 $("#ewho").addEventListener("change",ePreview);
 $("#eweek").addEventListener("change",ePreview);
 async function eSendWeek(off,b){
   b.disabled=true;
-  if(!eReady)await eLoad();
-  if(eReady){
-    const names=ppl.filter(p=>mails[p]&&eDays(p,off).length);
+  if(await eLoad()){
+    const names=ppl.filter(p=>have.includes(p)&&eDays(p,off).length);
     if(!names.length)toast("Nobody with a day off has an e-mail");
-    else if(await ask("Send day off e-mail?","To: "+names.join(", "),"Send",{cancel:"Cancel",blue:true})&&await eSaveMails()){
+    else if(await ask("Send day off e-mail?","To: "+names.join(", "),"Send",{cancel:"Cancel",blue:true})){
       await chain;
       const s=await eCall({mail:"send",week:off,names:names});
       if(s){toast("Sent "+s.sent+" e-mail"+(s.sent===1?"":"s"));anim(b,"good",700)}
     }
   }
-  b.disabled=b.id==="eSend"&&!eReady;
+  b.disabled=false;
 }
 $("#eSend").onclick=e=>eSendWeek(+$("#eweek").value,e.currentTarget);
 $("#rSend").onclick=e=>eSendWeek(0,e.currentTarget);
@@ -540,7 +522,7 @@ document.addEventListener("visibilitychange",ping);
 let ver=-1,pending=0,seq=0,CODE="",chain=Promise.resolve();
 try{CODE=localStorage.getItem("rcode")||""}catch(e){}
 const live=()=>/^https?:/.test(API);
-function applyState(s){ppl=s.ppl;ro=s.ro;ver=s.ver;pick=pick.map(a=>a.filter(p=>ppl.includes(p)));bRender();rRender();if(!(document.activeElement&&document.activeElement.dataset.em))eRender()}
+function applyState(s){ppl=s.ppl;ro=s.ro;ver=s.ver;pick=pick.map(a=>a.filter(p=>ppl.includes(p)));bRender();rRender();eRender()}
 async function pull(){
   if(!live()||pending||document.hidden)return;
   const my=seq;
