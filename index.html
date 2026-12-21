@@ -135,6 +135,8 @@ footer{font-size:10px;padding-bottom:4px}
 #mi{margin:0 0 16px;text-align:center}
 #mr.blue{background:var(--pri);border-color:var(--pri)}
 .mic.blue{background:none}.mic img{border-radius:50%;object-fit:contain}
+button.ld,button.ld:disabled{opacity:.85;cursor:wait}
+button.ld::before{content:"";display:inline-block;width:12px;height:12px;margin-right:7px;vertical-align:-2px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:rot .7s linear infinite!important}
 </style></head><body>
 <header><h1>Team Desk</h1><button id="rf" title="Get the latest roster from everyone"><span class="ic" style="display:inline-block;line-height:1">↻</span> Refresh</button><span id="online">● … online</span></header>
 <div id="tabs"><button class="tab on" data-t="mn">Cancellations</button><button class="tab" data-t="bp">Break Plan</button><button class="tab" data-t="rs">Roster</button><button class="tab" data-t="em">E-mail</button></div>
@@ -489,29 +491,37 @@ $("#elist").addEventListener("click",async e=>{
   if(!await ask("Remove e-mail?",n+" will stop getting day off e-mails.","Remove",{cancel:"Cancel"}))return;
   const s=await eCall({mail:"save",mails:{[n]:""}});if(s){have=s.have;eRender();toast("E-mail removed")}
 });
-$("#eSave").onclick=async()=>{
-  const names=Object.keys(typed).filter(n=>typed[n]);
+function loading(b,text){b.dataset.t=b.dataset.t||b.textContent;b.textContent=text;b.classList.remove("good");b.classList.add("ld");b.disabled=true}
+function loaded(b,done){
+  b.classList.remove("ld");b.disabled=false;b.textContent=done||b.dataset.t;
+  if(done){b.classList.add("good");setTimeout(()=>{if(!b.classList.contains("ld")){b.textContent=b.dataset.t;b.classList.remove("good")}},1800)}
+}
+$("#eSave").onclick=async e=>{
+  const b=e.currentTarget,names=Object.keys(typed).filter(n=>typed[n]);
   if(!names.length){toast("Type an e-mail first");return}
   const bad=names.find(n=>!/^[^\s@,;=+]+@[^\s@,;]+\.[^\s@,;]+$/.test(typed[n]));
   if(bad){toast("Check the e-mail for "+bad);return}
+  loading(b,"Saving…");
   const s=await eCall({mail:"save",mails:Object.fromEntries(names.map(n=>[n,typed[n]]))});
+  loaded(b,s&&"Saved ✓");
   if(!s)return;
   have=s.have;typed={};eRender();toast("E-mails saved");
 };
 $("#ewho").addEventListener("change",ePreview);
 $("#eweek").addEventListener("change",ePreview);
 async function eSendWeek(off,b){
-  b.disabled=true;
-  if(await eLoad()){
-    const names=ppl.filter(p=>have.includes(p)&&eDays(p,off).length);
-    if(!names.length)toast("Nobody with a day off has an e-mail");
-    else if(await ask("Send day off e-mail?","To: "+names.join(", "),"Send",{cancel:"Cancel",blue:true})){
-      await chain;
-      const s=await eCall({mail:"send",week:off,names:names});
-      if(s){toast("Sent "+s.sent+" e-mail"+(s.sent===1?"":"s"));anim(b,"good",700)}
-    }
-  }
-  b.disabled=false;
+  loading(b,"Checking…");
+  const ok=await eLoad();
+  loaded(b);
+  if(!ok)return;
+  const names=ppl.filter(p=>have.includes(p)&&eDays(p,off).length);
+  if(!names.length){toast("Nobody with a day off has an e-mail");return}
+  if(!await ask("Send day off e-mail?","To: "+names.join(", "),"Send",{cancel:"Cancel",blue:true}))return;
+  loading(b,"Sending…");
+  await chain;
+  const s=await eCall({mail:"send",week:off,names:names});
+  loaded(b,s&&"Sent ✓");
+  if(s)toast("Sent "+s.sent+" e-mail"+(s.sent===1?"":"s"));
 }
 $("#eSend").onclick=e=>eSendWeek(+$("#eweek").value,e.currentTarget);
 $("#rSend").onclick=e=>eSendWeek(0,e.currentTarget);
