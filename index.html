@@ -82,6 +82,14 @@ header #online.on{background:#1a9b57;color:#fff;font-weight:600}
 .rw .nmw{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .rw span.x{flex:none;width:22px;height:22px;line-height:20px;text-align:center;color:#b42318;border:1px solid #f0b4ae;border-radius:4px;cursor:pointer;font-weight:400;font-size:12px}
 .rw span.x:hover{background:#fde8e6}
+#mdl{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:200;padding:16px}
+.mbox{background:#fff;color:var(--tx);border-radius:12px;padding:26px 26px 22px;width:min(100%,380px);text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.28)}
+.mic{width:50px;height:50px;border-radius:50%;background:#fde8e6;color:#b42318;font-size:28px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+.mbox h3{margin:0 0 6px;font-size:18px}
+.mbox p{margin:0 0 20px;color:var(--mut);font-size:14px}
+.mbtn{display:flex;gap:10px;justify-content:center}
+.mbtn button{min-width:116px;padding:10px 18px;font-weight:600}
+#mr{background:#d92d20;border-color:#d92d20}
 header button .ic{background:none;padding:0;margin:0;border-radius:0}
 #rs{flex:1;display:flex;flex-direction:column;padding-bottom:6px}
 #rs>.card{flex:1;display:flex;flex-direction:column;margin-bottom:0}
@@ -126,6 +134,7 @@ header button .ic{background:none;padding:0;margin:0;border-radius:0}
 </div></div>
 <div style="display:none"><div class="w" id="t"></div><button id="bAll"></button><button id="bD"></button></div>
 <footer><b>Private:</b> your pasted text never leaves your browser. Only the team list and roster are saved in your Google Sheet, plus an anonymous online counter.</footer>
+<div id="mdl"><div class="mbox"><div class="mic">!</div><h3 id="mt"></h3><p id="mm"></p><div class="mbtn"><button class="o" id="mk">Keep</button><button id="mr">Remove</button></div></div></div>
 <div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s);
@@ -150,6 +159,17 @@ const val=()=>["sellerId","shop","orderId","itemId","pkg"].map(k=>$("#"+k).value
 function anim(el,c,ms){if(!el)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c);setTimeout(()=>el.classList.remove(c),ms)}
 let tt;function toast(m){const e=$("#toast");e.textContent=m;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),1800)}
 function save(){}
+function ask(title,msg,ok){
+  return new Promise(res=>{
+    $("#mt").textContent=title;$("#mm").textContent=msg;$("#mr").textContent=ok||"Remove";
+    const m=$("#mdl");m.style.display="flex";$("#mk").focus();
+    const done=v=>{m.style.display="none";m.onclick=null;document.removeEventListener("keydown",key);res(v)};
+    const key=e=>{if(e.key=="Escape")done(false)};
+    $("#mr").onclick=()=>done(true);$("#mk").onclick=()=>done(false);
+    m.onclick=e=>{if(e.target===m)done(false)};
+    document.addEventListener("keydown",key);
+  });
+}
 function render(){
 $("#t").innerHTML=rows.length?"<table><tr><th>#"+HEAD.map(h=>`<th>${h}`).join("")+"<th></tr>"+rows.map((r,i)=>`<tr><td>${i+1}`+r.map(c=>`<td>${esc(c)}`).join("")+`<td><a href="#" data-d="${i}">Delete</a></tr>`).join("")+"</table>":'<div class="empty">No rows yet. Add a row after checking the details.</div>';
 if(rows.length>(render.n||0))$("#t").scrollTop=$("#t").scrollHeight;render.n=rows.length}
@@ -211,12 +231,14 @@ $("#bnew").addEventListener("keydown",e=>{if(e.key=="Enter"){e.preventDefault();
 $("#brm").addEventListener("click",e=>{
   const b=e.target.closest("[data-rm]");if(!b)return;
   const n=b.dataset.rm;
-  if(!confirm("Remove "+n+"?"))return;
-  ppl=ppl.filter(p=>p!==n);
-  pick=pick.map(a=>a.filter(p=>p!==n));
-  Object.keys(ro).forEach(k=>{if(k.startsWith(n+"|"))delete ro[k]});
-  send([{t:"rm",n:n}]);
-  bRender();rRender();
+  ask("Remove "+n+"?","They will be removed from the team, the roster and the break plan.","Remove").then(ok=>{
+    if(!ok)return;
+    ppl=ppl.filter(p=>p!==n);
+    pick=pick.map(a=>a.filter(p=>p!==n));
+    Object.keys(ro).forEach(k=>{if(k.startsWith(n+"|"))delete ro[k]});
+    send([{t:"rm",n:n}]);
+    bRender();rRender();
+  });
 });
 $("#bClr").onclick=()=>{pick=SL.map(()=>[]);bRender()};
 $("#bCopy").onclick=async e=>{
@@ -273,12 +295,16 @@ $("#rtab").addEventListener("click",e=>{
   const rm=e.target.closest("[data-rm]");
   if(rm){
     const n=ppl[+rm.dataset.rm];
-    if(!n||!confirm("Remove "+n+" from the team?"))return;
-    ppl=ppl.filter(p=>p!==n);
-    pick=pick.map(a=>a.filter(p=>p!==n));
-    Object.keys(ro).forEach(k=>{if(k.startsWith(n+"|"))delete ro[k]});
-    send([{t:"rm",n:n}]);
-    bRender();rRender();return;
+    if(!n)return;
+    ask("Remove "+n+"?","They will be removed from the team, the roster and the break plan.","Remove").then(ok=>{
+      if(!ok)return;
+      ppl=ppl.filter(p=>p!==n);
+      pick=pick.map(a=>a.filter(p=>p!==n));
+      Object.keys(ro).forEach(k=>{if(k.startsWith(n+"|"))delete ro[k]});
+      send([{t:"rm",n:n}]);
+      bRender();rRender();
+    });
+    return;
   }
   const D=rDays(),c=e.target.closest("td.c"),th=e.target.closest("th[data-k]"),nm=e.target.closest("td.nm[data-p]");
   let ops;
@@ -298,7 +324,7 @@ function rAddName(){
 }
 $("#rAdd").onclick=rAddName;
 $("#rnew").addEventListener("keydown",e=>{if(e.key=="Enter"){e.preventDefault();rAddName()}});
-$("#rClr").onclick=()=>{if(confirm("Reset the whole roster?")){ro={};rRender();send([{t:"clear"}])}};
+$("#rClr").onclick=()=>ask("Reset the whole roster?","All OFF and leave entries will be cleared for everyone.","Reset").then(ok=>{if(ok){ro={};rRender();send([{t:"clear"}])}});
 $("#rCopy").onclick=e=>{
   const b=e.currentTarget,D=rDays();if(!D.length)return;
   const t=["Name"].concat(D.map(x=>x.mo+" "+x.d)).join("\t")+"\n"+ppl.map(p=>[p].concat(D.map(x=>rGet(p,x.k))).join("\t")).join("\n");
@@ -336,26 +362,35 @@ document.addEventListener("visibilitychange",ping);
 /* ===== End online counter ===== */
 
 /* ===== Live sync ===== */
-let ver=-1,pending=0,CODE="";
+let ver=-1,pending=0,seq=0,CODE="",chain=Promise.resolve();
 try{CODE=localStorage.getItem("rcode")||""}catch(e){}
 const live=()=>/^https?:/.test(API);
 function applyState(s){ppl=s.ppl;ro=s.ro;ver=s.ver;pick=pick.map(a=>a.filter(p=>ppl.includes(p)));bRender();rRender()}
 async function pull(){
   if(!live()||pending||document.hidden)return;
-  try{const r=await fetch(API+"?get=1&v="+ver);const s=await r.json();if(s.same)ver=s.ver;else if(s.ppl)applyState(s)}catch(e){}
+  const my=seq;
+  try{
+    const r=await fetch(API+"?get=1&v="+ver);const s=await r.json();
+    if(pending||my!==seq)return;
+    if(s.same)ver=s.ver;else if(s.ppl)applyState(s);
+  }catch(e){}
 }
-async function send(ops,retry){
+function send(ops){
   if(!live())return;
-  let s=null;pending++;
-  try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({code:CODE,ops:ops})});s=await r.json()}catch(e){toast("Could not save")}
-  pending--;
-  if(!s)return;
-  if(s.error){
+  seq++;pending++;
+  chain=chain.then(()=>post(ops,0)).catch(()=>{});
+}
+async function post(ops,retry){
+  let s=null;
+  try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({code:CODE,ops:ops})});s=await r.json()}catch(e){}
+  if(s&&s.error&&!retry){
     CODE="";try{localStorage.removeItem("rcode")}catch(e){}
-    if(!retry){const c=prompt("Enter the team edit code");if(c){CODE=c.trim();try{localStorage.setItem("rcode",CODE)}catch(e){}return send(ops,1)}}
-    toast("Wrong code, changes not saved");ver=-1;pull();return;
+    const c=prompt("Enter the team edit code");
+    if(c){CODE=c.trim();try{localStorage.setItem("rcode",CODE)}catch(e){}return post(ops,1)}
   }
-  applyState(s);
+  pending--;
+  if(!s||s.error){toast(s?"Wrong code, changes not saved":"Could not save");if(pending===0){ver=-1;pull()}return}
+  if(pending===0)applyState(s);
 }
 pull();setInterval(pull,20000);document.addEventListener("visibilitychange",pull);
 /* ===== End live sync ===== */
