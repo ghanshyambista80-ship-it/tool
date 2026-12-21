@@ -80,6 +80,12 @@ header #online.on{background:#1a9b57;color:#fff;font-weight:600}
 .rw td.nm{color:var(--tx)}
 .rw td.c.sel{box-shadow:inset 0 0 0 3px #154182}
 .rw span.x{color:#b42318;margin-left:8px;cursor:pointer;font-weight:400}
+header button .ic{background:none;padding:0;margin:0;border-radius:0}
+#rs{flex:1;display:flex;flex-direction:column;padding-bottom:6px}
+#rs>.card{flex:1;display:flex;flex-direction:column;margin-bottom:0}
+#rs .rw{flex:1;max-height:none;min-height:320px}
+#rs .rw th,#rs .rw td{padding:14px 8px;font-size:13px;min-width:88px}
+#rs .rw th.nm,#rs .rw td.nm{min-width:200px;font-size:14px}
 </style></head><body>
 <header><h1>Team Desk</h1><button id="rf" title="Get the latest roster from everyone"><span class="ic" style="display:inline-block;line-height:1">↻</span> Refresh</button><span id="online">● … online</span></header>
 <div id="tabs"><button class="tab on" data-t="mn">Cancellations</button><button class="tab" data-t="rs">Roster</button></div>
@@ -309,8 +315,11 @@ rRender();
 
 /* ===== Online counter ===== */
 const API="https://script.google.com/macros/s/AKfycbxVQyPD_hanCx7bffmf6_ucqp31uktS8cVSs_x8LgrqqZZ4vevD_Yr-J9IAttzNaTIKgA/exec";
-const SID=Math.random().toString(36).slice(2,12);
+let SID="";
+try{SID=localStorage.getItem("sid")||""}catch(e){}
+if(!SID){SID=Math.random().toString(36).slice(2,12);try{localStorage.setItem("sid",SID)}catch(e){}}
 async function ping(){
+  if(document.hidden)return;
   try{
     const r=await fetch(API+"?hb="+SID);
     const j=await r.json();
@@ -321,6 +330,7 @@ async function ping(){
 }
 ping();
 setInterval(ping,60000);
+document.addEventListener("visibilitychange",ping);
 /* ===== End online counter ===== */
 
 /* ===== Live sync ===== */
