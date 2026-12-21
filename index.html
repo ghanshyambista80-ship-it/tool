@@ -137,6 +137,7 @@ footer{font-size:10px;padding-bottom:4px}
 .mic.blue{background:none}.mic img{border-radius:50%;object-fit:contain}
 button.ld,button.ld:disabled{opacity:.85;cursor:wait}
 button.ld::before{content:"";display:inline-block;width:12px;height:12px;margin-right:7px;vertical-align:-2px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:rot .7s linear infinite!important}
+#elist input.sv{border-color:var(--ok);background:#e8f6ee}#elist input.sv::placeholder{color:var(--ok);font-weight:600;opacity:1}
 </style></head><body>
 <header><h1>Team Desk</h1><button id="rf" title="Get the latest roster from everyone"><span class="ic" style="display:inline-block;line-height:1">↻</span> Refresh</button><span id="online">● … online</span></header>
 <div id="tabs"><button class="tab on" data-t="mn">Cancellations</button><button class="tab" data-t="bp">Break Plan</button><button class="tab" data-t="rs">Roster</button><button class="tab" data-t="em">E-mail</button></div>
@@ -465,7 +466,7 @@ function ePreview(){
 }
 function eRender(){
   const a=document.activeElement,cur=a&&a.dataset?a.dataset.em:null;
-  $("#elist").innerHTML=ppl.map(p=>`<div class="er"><span>${esc(p)}</span><input type="email" data-em="${esc(p)}" value="${esc(typed[p]||"")}" placeholder="${have.includes(p)?"Saved ✓ (type to change)":"name@example.com"}">${have.includes(p)?`<button class="o" data-del="${esc(p)}" title="Remove e-mail">✕</button>`:""}</div>`).join("");
+  $("#elist").innerHTML=ppl.map(p=>`<div class="er"><span>${esc(p)}</span><input type="email" class="${have.includes(p)?"sv":""}" data-em="${esc(p)}" value="${esc(typed[p]||"")}" placeholder="${have.includes(p)?"Saved ✓ (type to change)":"name@example.com"}">${have.includes(p)?`<button class="o" data-del="${esc(p)}" title="Remove e-mail">✕</button>`:""}</div>`).join("");
   if(cur){const el=[...document.querySelectorAll("#elist input")].find(x=>x.dataset.em===cur);if(el)el.focus()}
   const w=$("#ewho").value;
   $("#ewho").innerHTML=ppl.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join("");
