@@ -121,7 +121,7 @@ header button .ic{background:none;padding:0;margin:0;border-radius:0}
 </section>
 </main>
 <div id="rs" style="display:none">
-<div class="card"><h2><b>R</b>Roster<em>Pick a brush, then click cells. Click a date to fill the day, a name to fill the row.</em></h2>
+<div class="card"><h2><b>R</b>Roster<em>Pick OFF or a leave type, then click cells. Click a filled cell again to remove it. Click a date to fill the day, a name to fill the row.</em></h2>
 <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
 <input type="month" id="rmonth" style="width:auto;padding:5px 10px">
 <div class="chips" id="rbrush" style="margin:0"></div>
@@ -256,7 +256,7 @@ bRender();
 
 /* ===== Roster ===== */
 const RV=[["9am-6pm","#a9b87a","#1f2937"],["OFF","#5b6b8c","#ffffff"],["Annual Leave","#c8561e","#ffffff"],["Sick Leave","#e0a100","#ffffff"]];
-let brush=0,ro={};
+let brush=1,ro={};
 try{const sc=JSON.parse(localStorage.getItem("rcolors")||"{}");RV.forEach(r=>{if(sc[r[0]]){r[1]=sc[r[0]][0];r[2]=sc[r[0]][1]}})}catch(e){}
 function saveColors(){try{const o={};RV.forEach(r=>o[r[0]]=[r[1],r[2]]);localStorage.setItem("rcolors",JSON.stringify(o))}catch(e){}}
 (function(){const d=new Date();$("#rmonth").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")})();
@@ -272,7 +272,7 @@ const rDef=k=>new Date(k+"T00:00:00").getDay()===6?"OFF":"9am-6pm";
 const rGet=(p,k)=>ro[p+"|"+k]||rDef(k);
 function rTxt(h){const n=parseInt(h.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;return (r*299+g*587+b*114)/1000>150?"#1f2937":"#ffffff"}
 function rRender(){
-  $("#rbrush").innerHTML=RV.map((r,i)=>`<button class="chip ${i==brush?'on':''}" data-b="${i}" style="background:${r[1]};color:${r[2]};cursor:pointer">${r[0]}</button>`).join("");
+  $("#rbrush").innerHTML=RV.map((r,i)=>i?`<button class="chip ${i==brush?'on':''}" data-b="${i}" style="background:${r[1]};color:${r[2]};cursor:pointer">${r[0]}</button>`:"").join("");
   $("#rcol").value=RV[brush][1];
   const D=rDays();
   let h='<table><tr><th class="nm">Name</th>'+D.map(x=>`<th class="${x.we?'we':''}" data-k="${x.k}">${x.w}<br>${x.mo} ${x.d}</th>`).join("")+"</tr>";
