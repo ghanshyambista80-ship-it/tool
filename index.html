@@ -1,28 +1,207 @@
-function doGet(e) {
-  if (e && e.parameter && e.parameter.hb) {
-    var n = heartbeat(e.parameter.hb);
-    return ContentService
-      .createTextOutput(JSON.stringify({ online: n }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-  return ContentService.createTextOutput('OK');
-}
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cancellation Row Builder</title>
+<style>
+:root{--pri:#154182;--tx:#1f2937;--mut:#6b7280;--bd:#e3e7ee;--bg:#f3f6fa;--ok:#1a9b57;--warn:#e0a100;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--tx);font:14px/1.45 "Segoe UI",system-ui,Arial,sans-serif}
+header{background:var(--pri);color:#fff;padding:8px 20px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:50}
+header h1{font-size:17px;margin:0;font-weight:600}header span{margin-left:auto;background:rgba(255,255,255,.2);padding:3px 12px;border-radius:12px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px;padding:10px 20px 4px;align-items:stretch}
+section{display:flex;flex-direction:column}
+section>.card:last-child{flex:1;margin-bottom:0}
+@media(max-width:1000px){main{grid-template-columns:1fr;padding:12px}header{padding:12px}}
+.card{background:#fff;border:1px solid var(--bd);border-radius:6px;padding:12px 14px;margin-bottom:10px}
+h2{font-size:14px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+h2 b{width:22px;height:22px;border-radius:50%;background:var(--pri);color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+h2 em{margin-left:auto;font-style:normal;font-weight:400;color:var(--mut);font-size:12px;text-align:right}
+.top{display:flex;gap:8px;align-items:flex-start}
+textarea,input{width:100%;font:inherit;color:var(--tx);background:#fff;border:1px solid #cfd6e0;border-radius:4px;padding:8px 10px}
+textarea{height:clamp(80px,14vh,130px);resize:vertical;flex:1}
+input:focus,textarea:focus{outline:2px solid #9cc2f0;border-color:var(--pri)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);margin-bottom:3px}
+label i{width:8px;height:8px;border-radius:50%;background:#cbd2dc}
+.f.ok i{background:var(--ok)}.f.miss i{background:var(--warn)}.f.miss input{border-color:var(--warn)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.chip{border:1px solid transparent;border-radius:14px;padding:4px 10px;color:var(--tx);font-size:13px}
+.chip.on{outline:2px solid var(--pri);font-weight:600}
+button{font:inherit;padding:8px 16px;border-radius:4px;border:1px solid var(--pri);background:var(--pri);color:#fff;cursor:pointer;transition:transform .06s,background .1s}
+button.o{background:#fff;color:var(--tx);border-color:#cfd6e0}
+button:hover{filter:brightness(.96)}button:active{transform:scale(.94)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.big{padding:10px 22px;font-weight:600}
+.w{height:350px;overflow:auto;border:1px solid var(--bd);border-radius:4px}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mut);font-weight:600;font-size:12px;position:sticky;top:0;background:#fff;z-index:1;box-shadow:0 1px 0 var(--bd)}td:first-child{color:var(--mut);width:1%}
+td a{color:var(--pri)}
+.empty{color:var(--mut);text-align:center;padding:28px 0}.hint{color:var(--mut);font-size:12px;margin-top:10px}
+kbd{background:#eef1f6;border:1px solid var(--bd);border-radius:3px;padding:0 5px;font-size:11px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:#1f2937;color:#fff;padding:9px 18px;border-radius:20px;opacity:0;transition:.15s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.spin{animation:rot .7s ease-in-out}@keyframes rot{to{transform:rotate(360deg)}}
+.newrow{animation:flash .5s}@keyframes flash{from{background:rgba(21,65,130,.25)}to{background:transparent}}
+button.good{background:var(--ok)!important;border-color:var(--ok)!important;color:#fff!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+main{flex:1}
+main>section:first-child>.card:first-child{flex:1;display:flex;flex-direction:column}
+main>section:first-child>.card:first-child .top{flex:1}
+main>section:first-child>.card:first-child textarea{height:auto;min-height:80px}
+#c2{flex:none;margin-bottom:0}
+#c4{display:flex;flex-direction:column}
+#bout{flex:1}
+.card.off{opacity:.45;transition:opacity .15s}
+#bk .chip,#brm .chip{font-size:12px;padding:3px 9px;cursor:pointer}
+#bk .chip{background:#eef1f6}
+.slot{display:flex;align-items:flex-start;gap:8px;margin-top:6px}
+.slot>label{width:76px;flex:none;margin:4px 0 0;font-size:12px;font-weight:600;color:var(--tx)}
+.slot .chips{margin-top:0;gap:5px}
+#bk .chip.on{background:#fdeec4}
+footer{text-align:center;color:var(--mut);font-size:11px;padding:2px 24px 6px}
+footer b{color:var(--ok)}
+</style></head><body>
+<header><h1 id="hd" title="Click to reset and paste new data" style="cursor:pointer;user-select:none;background:rgba(255,255,255,.15);padding:6px 14px;border-radius:6px"><span class="ic" style="display:inline-block;background:none;padding:0;margin:0 6px 0 0;border-radius:0;line-height:1">↻</span>Cancellation Row Builder</h1><span id="online">● … online</span></header>
+<main id="mn">
+<section>
+<div class="card"><h2><b>1</b>Paste page text<em>Copy the seller page and the order page with Ctrl+A, Ctrl+C</em></h2>
+<div class="top"><textarea id="raw" placeholder="Paste here. Both pages together is fine."></textarea>
+<div style="display:flex;flex-direction:column;justify-content:space-between;align-self:stretch;gap:8px"><button class="o" id="bC" style="color:#b42318;border-color:#f0b4ae">Clear</button></div></div></div>
+<div class="card" id="c2"><h2><b>2</b>Check details<em id="found">0 of 6 found</em></h2>
+<div class="grid" id="g"></div>
+<label style="margin-top:10px">Reason</label><div class="chips" id="chips"></div>
+<div class="bar"><button class="big" id="bA">Add row</button><button class="o" id="bT">Copy this row</button></div>
+<div class="hint" style="margin-top:6px">Shortcut: <kbd>Ctrl</kbd> + <kbd>Enter</kbd> adds the row.</div></div>
+</section>
+<section id="s2">
+<div class="card" id="c4"><h2><b>3</b>Break plan<em>Tap names under each time</em></h2>
+<div id="bk"></div>
+<div class="slot"><label style="color:#b42318">Remove</label><div class="chips" id="brm"></div></div>
+<div style="display:flex;gap:8px;margin-top:8px"><input id="bnew" placeholder="Add a new name" autocomplete="off" style="padding:5px 10px"><button class="o" id="bAdd" style="white-space:nowrap;padding:5px 14px">Add name</button></div>
+<label style="margin-top:8px">Message</label>
+<div id="bout" style="min-height:90px;border:1px solid #cfd6e0;border-radius:4px;padding:6px 10px;background:#fff;white-space:pre-wrap;line-height:1.4;font-size:13px"></div>
+<div class="bar" style="margin-top:8px"><button class="big" id="bCopy" style="padding:7px 20px">Copy plan</button><button class="o" id="bClr" style="padding:7px 16px">Clear plan</button></div></div>
+</section>
+</main>
+<div style="display:none"><div class="w" id="t"></div><button id="bAll"></button><button id="bD"></button></div>
+<footer><b>Private:</b> your pasted text never leaves your browser and nothing is stored. Only an anonymous online counter is pinged.</footer>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const K=[["sellerId","Seller Center ID"],["shop","Shop name"],["orderId","Order ID"],["itemId","Item ID"],["pkg","Package ID"],["status","Status"]];
+const R=[["Customer requested","#fdeec4"],["Customer not reachable","#dde8f3"],["Custom Made","#dfe9d8"],["Pricing Error - Internal","#d6dbe6"],["Wrong Price","#f9dfd0"],["Out of stock","#e0e0e0"],["Scan Issue","#ececec"]];
+const HEAD=["Seller Center ID","Shop name","Order ID","Item ID","Package ID","Reason","Status"];
+let reason=R[0][0],rows=[];
+$("#g").innerHTML=K.map(k=>`<div class="f" id="f_${k[0]}"><label><i></i>${k[1]}</label><input id="${k[0]}" autocomplete="off"></div>`).join("");
+function chips(){$("#chips").innerHTML=R.map(r=>`<button class="chip ${r[0]==reason?'on':''}" style="background:${r[1]}" data-r="${r[0]}">${r[0]}</button>`).join("")}
+$("#chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(b){reason=b.dataset.r;chips()}});
+const RX={sellerId:/Seller Center ID\s*:?\s*([A-Z0-9]{6,})/i,orderId:/Order\s*#?\s*:?\s*(\d{12,})/i,itemId:/Item ID\s*:?\s*(\d{10,})/i,pkg:/Package\s*(?:ID)?\s*:?\s*([A-Z]{2,}\d[A-Z0-9]{5,})/i,status:/\b([A-Z]{3,}(?:_[A-Z]{2,})+)\b/,shop:/(?<!ID\s)Seller\s*:\s*([A-Za-z][^\r\n]*?)(?:\s*Marketplace|\s{2,}|\r|\n|$)/i};
+function pickStatus(t){const i=t.search(/All Items/i),s=i>=0?t.slice(i):t;
+const d=s.match(/\b([A-Z]{3,}(?:_[A-Z]{2,})*)\b\s*\d{1,2}-[A-Za-z]{3}-\d{4}/);if(d&&!/PRE_PROMISE/.test(d[1]))return d[1];
+const a=(s.match(/\b[A-Z]{3,}(?:_[A-Z]{2,})*\b/g)||[]).filter(x=>x!=="PRE_PROMISE");return a.find(x=>/READY|PENDING|SHIP|DELIVER|CANCEL|RETURN|PACK|FAIL|LOST|INIT|CONFIRM/.test(x))||a.find(x=>!/WALLET|COD|CASH|ESEWA|KHALTI|IME|PAY|CARD|BANK|NPR|STANDARD/.test(x))||a[0]||""}
+function parse(){const t=$("#raw").value;for(const k in RX){const m=t.match(RX[k]);if(m)$("#"+k).value=m[1].trim()}const st=pickStatus(t);if(st)$("#status").value=st;
+if(!RX.shop.test(t)){const pm=t.match(/9[78]\d{8}\b/);if(pm){const L=t.slice(0,pm.index).split(/\r?\n|\t/).map(s=>s.trim()).filter(Boolean);if(L.length)$("#shop").value=L[L.length-1]}}
+$("#shop").value=$("#shop").value.replace(/\s*Marketplace.*$/i,"").trim();mark()}
+function mark(){let n=0;const pasted=$("#raw").value.trim()!=="";K.forEach(k=>{const v=$("#"+k[0]).value.trim();if(v)n++;const f=$("#f_"+k[0]);f.classList.toggle("ok",!!v);f.classList.toggle("miss",!v&&pasted)});$("#found").textContent=n+" of 6 found";const M=multi();$("#bA").textContent=M?"Add "+M.p.length+" rows":"Add row"}
+$("#raw").addEventListener("input",parse);K.forEach(k=>$("#"+k[0]).addEventListener("input",mark));
+const val=()=>["sellerId","shop","orderId","itemId","pkg"].map(k=>$("#"+k).value.trim()).concat([reason,$("#status").value.trim()]);
+function anim(el,c,ms){if(!el)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c);setTimeout(()=>el.classList.remove(c),ms)}
+let tt;function toast(m){const e=$("#toast");e.textContent=m;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),1800)}
+function save(){}
+function render(){
+$("#t").innerHTML=rows.length?"<table><tr><th>#"+HEAD.map(h=>`<th>${h}`).join("")+"<th></tr>"+rows.map((r,i)=>`<tr><td>${i+1}`+r.map(c=>`<td>${esc(c)}`).join("")+`<td><a href="#" data-d="${i}">Delete</a></tr>`).join("")+"</table>":'<div class="empty">No rows yet. Add a row after checking the details.</div>';
+if(rows.length>(render.n||0))$("#t").scrollTop=$("#t").scrollHeight;render.n=rows.length}
+$("#t").addEventListener("click",e=>{const a=e.target.closest("[data-d]");if(a){e.preventDefault();rows.splice(+a.dataset.d,1);save();render()}});
+function clearForm(nf){$("#raw").value="";K.forEach(k=>$("#"+k[0]).value="");mark();if(!nf)$("#raw").focus()}
+function fields(t){const o={};for(const k in RX){const m=t.match(RX[k]);if(m)o[k]=m[1].trim()}if(!RX.shop.test(t)){const pm=t.match(/9[78]\d{8}\b/);if(pm){const L=t.slice(0,pm.index).split(/\r?\n|\t/).map(s=>s.trim()).filter(Boolean);if(L.length)o.shop=L[L.length-1]}}if(o.shop)o.shop=o.shop.replace(/\s*Marketplace.*$/i,"").trim();const st=pickStatus(t);if(st)o.status=st;return o}
+function multi(){const t=$("#raw").value,re=/Order\s*#?\s*:?\s*(\d{12,})/gi,p=[];let m;while((m=re.exec(t)))if(!p.some(x=>x.id==m[1]))p.push({id:m[1],i:m.index});return p.length>1?{t,p}:null}
+function multiRows(){const M=multi();if(!M)return null;const all=fields(M.t);return M.p.map((x,j)=>{const f=fields(M.t.slice(x.i,j+1<M.p.length?M.p[j+1].i:undefined));return[f.sellerId||all.sellerId||"",f.shop||all.shop||"",x.id,f.itemId||"",f.pkg||"",reason,f.status||""]})}
+function addRow(){const M=multiRows();if(M){let n=0,s=0;M.forEach(v=>{if(rows.some(r=>r[2]==v[2])){s++;return}rows.push(v);n++});save();render();anim($("#t tr:last-child"),"newrow",500);clearForm();toast("Added "+n+" rows"+(s?", skipped "+s+" duplicate"+(s>1?"s":""):""));return}
+const v=val();if(!v[2]){toast("Order ID is required");$("#orderId").focus();return}
+const d=[rows.some(r=>r[2]==v[2])&&"Order ID",v[3]&&rows.some(r=>r[3]==v[3])&&"Item ID"].filter(Boolean);
+if(d.length&&!confirm("This "+d.join(" and ")+" is already in the list. Add anyway?"))return;
+rows.push(v);save();render();anim($("#t tr:last-child"),"newrow",500);clearForm();toast("Row added")}
+function copy(txt,btn){const ok=()=>{toast("Copied. Paste into column C of the sheet.");anim(btn,"good",700)};
+const fb=()=>{const a=document.createElement("textarea");a.value=txt;document.body.appendChild(a);a.select();try{document.execCommand("copy");ok()}catch(e){toast("Copy failed")}a.remove()};
+try{navigator.clipboard.writeText(txt).then(ok,fb)}catch(e){fb()}}
+$("#bA").onclick=addRow;
+$("#bT").onclick=e=>{
+  const b=e.currentTarget,M=multiRows();
+  const txt=M?M.map(r=>r.join("\t")).join("\n"):val().join("\t");
+  if(!M&&!val()[2]){toast("Order ID is required");$("#orderId").focus();return}
+  copy(txt,b);
+  addRow();
+};
+$("#bAll").onclick=e=>{if(!rows.length){toast("No rows to copy");return}copy(rows.map(r=>r.join("\t")).join("\n"),e.currentTarget)};
+$("#bD").onclick=()=>{if(rows.length&&confirm("Delete all added rows?")){rows=[];save();render()}};
+$("#bC").onclick=()=>clearForm();
+document.addEventListener("keydown",e=>{if(e.ctrlKey&&e.key=="Enter")addRow()});
+window.addEventListener("beforeunload",e=>{if(rows.length){e.preventDefault();e.returnValue=""}});
+chips();render();mark();
 
-function heartbeat(id) {
-  id = String(id).slice(0, 20);
-  var lock = LockService.getScriptLock();
-  lock.waitLock(5000);
-  try {
-    var cache = CacheService.getScriptCache();
-    var now = Date.now();
-    var data = JSON.parse(cache.get('active') || '{}');
-    data[id] = now;
-    for (var k in data) {
-      if (now - data[k] > 180000) delete data[k];
-    }
-    cache.put('active', JSON.stringify(data), 300);
-    return Object.keys(data).length;
-  } finally {
-    lock.releaseLock();
+/* ===== Break plan ===== */
+const IMG="data:image/png;base64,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";
+const SL=["11:00-12:00","12:00-1:00","1:00-2:00","2:00-3:00","3:00-4:00"];
+let ppl=["Ghanshyam Bista","Shruti Shrestha","Rashu Maharjan","Sonu Shrestha","Anu Shrestha","Hem Raj Joshi","Avash Napit"];
+let pick=SL.map(()=>[]);
+function bLines(){return SL.map((s,i)=>pick[i].length?s+": "+pick[i].map(p=>p+" Ji").join(", "):"").filter(Boolean)}
+function bText(){const L=bLines();return L.length?"Hello @All\n\nPlease find the break plan for today.\n\n"+L.join("\n")+"\n\nHave a great day!":""}
+function bHtml(){const L=bLines();return L.length?"<div>Hello @All<br><br>Please find the break plan for today.<br><br>"+L.map(esc).join("<br>")+"<br><br>Have a great day!<img src=\""+IMG+"\" width=\"30\" height=\"40\" style=\"vertical-align:middle\"></div>":""}
+function bOut(){$("#bout").innerHTML=bHtml()}
+function bRender(){
+  $("#bk").innerHTML=SL.map((s,i)=>`<div class="slot"><label>${s}</label><div class="chips">${ppl.map(p=>`<button class="chip ${pick[i].includes(p)?'on':''}" data-s="${i}" data-p="${esc(p)}">${esc(p)}</button>`).join("")}</div></div>`).join("");
+  $("#brm").innerHTML=ppl.map(p=>`<button class="chip" style="background:#fde8e6;color:#b42318" data-rm="${esc(p)}">${esc(p)} ✕</button>`).join("");
+  bOut();
+}
+$("#bk").addEventListener("click",e=>{
+  const b=e.target.closest(".chip");if(!b)return;
+  const i=+b.dataset.s,p=b.dataset.p,a=pick[i],x=a.indexOf(p);
+  if(x>=0)a.splice(x,1);else a.push(p);
+  bRender();
+});
+$("#bAdd").onclick=()=>{
+  const n=$("#bnew").value.trim().replace(/\s+Ji$/i,"");
+  if(!n)return;
+  if(!ppl.includes(n))ppl.push(n);
+  $("#bnew").value="";bRender();
+};
+$("#bnew").addEventListener("keydown",e=>{if(e.key=="Enter"){e.preventDefault();$("#bAdd").click()}});
+$("#brm").addEventListener("click",e=>{
+  const b=e.target.closest("[data-rm]");if(!b)return;
+  const n=b.dataset.rm;
+  if(!confirm("Remove "+n+"?"))return;
+  ppl=ppl.filter(p=>p!==n);
+  pick=pick.map(a=>a.filter(p=>p!==n));
+  bRender();
+});
+$("#bClr").onclick=()=>{pick=SL.map(()=>[]);bRender()};
+$("#bCopy").onclick=async e=>{
+  const b=e.currentTarget,txt=bText();
+  if(!txt){toast("Pick at least one name");return}
+  const ok=()=>{toast("Plan copied");anim(b,"good",700)};
+  try{
+    await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([bHtml()],{type:"text/html"}),"text/plain":new Blob([txt],{type:"text/plain"})})]);ok();
+  }catch(err){
+    try{const r=document.createRange();r.selectNodeContents($("#bout"));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);document.execCommand("copy");sel.removeAllRanges();ok()}catch(e2){toast("Copy failed")}
+  }
+};
+bRender();
+/* ===== End break plan ===== */
+
+/* ===== Online counter ===== */
+const API="PASTE_YOUR_EXEC_URL_HERE";
+const SID=Math.random().toString(36).slice(2,12);
+async function ping(){
+  try{
+    const r=await fetch(API+"?hb="+SID);
+    const j=await r.json();
+    $("#online").textContent="● "+j.online+" online";
+  }catch(e){
+    $("#online").textContent="● offline";
   }
 }
+ping();
+setInterval(ping,60000);
+/* ===== End online counter ===== */
+
+$("#hd").onclick=()=>{anim($("#hd .ic"),"spin",700);reason=R[0][0];chips();clearForm(true);pick=SL.map(()=>[]);bRender();if(document.activeElement)document.activeElement.blur();toast("Ready. Paste new data.")};
+</script></body></html>
