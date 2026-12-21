@@ -2,6 +2,9 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cancellation Row Builder</title>
+<meta name="claude:search" content="A small internal tool for support staff. Paste seller and order page text to build cancellation rows, plan team breaks by time slot, and paint a monthly team roster grid. Looks like a blue-header dashboard with cards and coloured chips.">
+<link rel="icon" type="image/png" href="https://raw.githubusercontent.com/ghanshyambista80-ship-it/tool/main/KV.png">
+<link rel="apple-touch-icon" href="https://raw.githubusercontent.com/ghanshyambista80-ship-it/tool/main/KV.png">
 <style>
 :root{--pri:#154182;--tx:#1f2937;--mut:#6b7280;--bd:#e3e7ee;--bg:#f3f6fa;--ok:#1a9b57;--warn:#e0a100;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -44,7 +47,7 @@ button.good{background:var(--ok)!important;border-color:var(--ok)!important;colo
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 main{flex:1}
 main>section:first-child>.card:first-child{flex:1;display:flex;flex-direction:column}
-main>section:first-child>.card:first-child .top{flex:1}
+main>section:first-child>.card:first-child .top{flex:1;align-items:stretch}
 main>section:first-child>.card:first-child textarea{height:auto;min-height:80px}
 #c2{flex:none;margin-bottom:0}
 #c4{display:flex;flex-direction:column}
@@ -58,8 +61,22 @@ main>section:first-child>.card:first-child textarea{height:auto;min-height:80px}
 #bk .chip.on{background:#fdeec4}
 footer{text-align:center;color:var(--mut);font-size:11px;padding:2px 24px 6px}
 footer b{color:var(--ok)}
+#tabs{display:flex;gap:6px;padding:8px 20px 0}
+.tab{background:#fff;color:var(--tx);border-color:#cfd6e0}
+.tab.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+#rs{padding:10px 20px}
+.rw{overflow:auto;border:1px solid var(--bd);border-radius:4px;background:#fff;max-height:70vh}
+.rw table{border-collapse:separate;border-spacing:0;width:auto}
+.rw th,.rw td{padding:6px 8px;border-right:1px solid var(--bd);border-bottom:1px solid var(--bd);text-align:center;font-size:12px;min-width:78px;white-space:nowrap}
+.rw th{cursor:pointer;line-height:1.3}
+.rw th.nm,.rw td.nm{position:sticky;left:0;background:#fff;text-align:left;min-width:150px;font-weight:600;z-index:2;cursor:pointer}
+.rw th.nm{z-index:3}
+.rw td.c{cursor:pointer;user-select:none;font-weight:600}
+.rw tr.cnt td{background:#f3f6fa;color:var(--mut);cursor:default}
+.rw th.we{background:#fdeec4}
 </style></head><body>
 <header><h1 id="hd" title="Click to reset and paste new data" style="cursor:pointer;user-select:none;background:rgba(255,255,255,.15);padding:6px 14px;border-radius:6px"><span class="ic" style="display:inline-block;background:none;padding:0;margin:0 6px 0 0;border-radius:0;line-height:1">↻</span>Cancellation Row Builder</h1><span id="online">● … online</span></header>
+<div id="tabs"><button class="tab on" data-t="mn">Cancellations</button><button class="tab" data-t="rs">Roster</button></div>
 <main id="mn">
 <section>
 <div class="card"><h2><b>1</b>Paste page text<em>Copy the seller page and the order page with Ctrl+A, Ctrl+C</em></h2>
@@ -81,6 +98,16 @@ footer b{color:var(--ok)}
 <div class="bar" style="margin-top:8px"><button class="big" id="bCopy" style="padding:7px 20px">Copy plan</button><button class="o" id="bClr" style="padding:7px 16px">Clear plan</button></div></div>
 </section>
 </main>
+<div id="rs" style="display:none">
+<div class="card"><h2><b>R</b>Roster<em>Pick a brush, then click cells. Click a date to fill the day, a name to fill the row.</em></h2>
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+<input type="month" id="rmonth" style="width:auto;padding:5px 10px">
+<div class="chips" id="rbrush" style="margin:0"></div>
+</div>
+<div class="rw" id="rtab" style="margin-top:10px"></div>
+<div class="bar"><button class="big" id="rCopy">Copy roster</button><button class="o" id="rClr">Clear roster</button></div>
+<div class="hint">Copy roster gives a tab-separated table you can paste into the sheet.</div>
+</div></div>
 <div style="display:none"><div class="w" id="t"></div><button id="bAll"></button><button id="bD"></button></div>
 <footer><b>Private:</b> your pasted text never leaves your browser and nothing is stored. Only an anonymous online counter is pinged.</footer>
 <div id="toast"></div>
@@ -186,6 +213,63 @@ $("#bCopy").onclick=async e=>{
 };
 bRender();
 /* ===== End break plan ===== */
+
+/* ===== Roster ===== */
+const RV=[["9am-6pm","#a9b87a","#1f2937"],["OFF","#000000","#ffffff"],["Annual Leave","#c8561e","#ffffff"],["Sick Leave","#e0a100","#ffffff"]];
+let brush=0,ro={};
+(function(){const d=new Date();$("#rmonth").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")})();
+function rDays(){
+  const v=$("#rmonth").value;if(!v)return[];
+  const [y,m]=v.split("-").map(Number),n=new Date(y,m,0).getDate();
+  return Array.from({length:n},(_,i)=>{
+    const d=new Date(y,m-1,i+1);
+    return{k:v+"-"+String(i+1).padStart(2,"0"),d:i+1,w:d.toLocaleDateString("en",{weekday:"short"}),mo:d.toLocaleDateString("en",{month:"short"}),we:d.getDay()===6}
+  });
+}
+function rRender(){
+  $("#rbrush").innerHTML=RV.map((r,i)=>`<button class="chip ${i==brush?'on':''}" data-b="${i}" style="background:${r[1]};color:${r[2]};cursor:pointer">${r[0]}</button>`).join("");
+  const D=rDays();
+  let h='<table><tr><th class="nm">Name</th>'+D.map(x=>`<th class="${x.we?'we':''}" data-k="${x.k}">${x.w}<br>${x.mo} ${x.d}</th>`).join("")+"</tr>";
+  ppl.forEach((p,pi)=>{
+    h+=`<tr><td class="nm" data-p="${pi}">${esc(p)}</td>`+D.map(x=>{
+      const v=ro[p+"|"+x.k]||"",r=RV.find(z=>z[0]==v);
+      return `<td class="c" data-p="${pi}" data-k="${x.k}" style="${r?'background:'+r[1]+';color:'+r[2]:''}">${v}</td>`;
+    }).join("")+"</tr>";
+  });
+  h+='<tr class="cnt"><td class="nm" style="background:#f3f6fa">Working</td>'+D.map(x=>`<td>${ppl.filter(p=>ro[p+"|"+x.k]==="9am-6pm").length}</td>`).join("")+"</tr></table>";
+  $("#rtab").innerHTML=h;
+}
+function rFill(keys,pairs){
+  const b=RV[brush][0];
+  const all=pairs.every(([p,k])=>ro[p+"|"+k]===b);
+  pairs.forEach(([p,k])=>{if(all)delete ro[p+"|"+k];else ro[p+"|"+k]=b});
+}
+$("#rbrush").addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(b){brush=+b.dataset.b;rRender()}});
+$("#rtab").addEventListener("click",e=>{
+  const D=rDays(),c=e.target.closest("td.c"),th=e.target.closest("th[data-k]"),nm=e.target.closest("td.nm[data-p]");
+  if(c)rFill(0,[[ppl[+c.dataset.p],c.dataset.k]]);
+  else if(th)rFill(0,ppl.map(p=>[p,th.dataset.k]));
+  else if(nm)rFill(0,D.map(x=>[ppl[+nm.dataset.p],x.k]));
+  else return;
+  rRender();
+});
+$("#rmonth").addEventListener("change",rRender);
+$("#rClr").onclick=()=>{if(confirm("Clear the whole roster?")){ro={};rRender()}};
+$("#rCopy").onclick=e=>{
+  const D=rDays();if(!D.length)return;
+  const t=["Name"].concat(D.map(x=>x.mo+" "+x.d)).join("\t")+"\n"+ppl.map(p=>[p].concat(D.map(x=>ro[p+"|"+x.k]||"")).join("\t")).join("\n");
+  const ok=()=>{toast("Roster copied");anim(e.currentTarget,"good",700)};
+  try{navigator.clipboard.writeText(t).then(ok,()=>toast("Copy failed"))}catch(err){toast("Copy failed")}
+};
+$("#tabs").addEventListener("click",e=>{
+  const b=e.target.closest(".tab");if(!b)return;
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));
+  $("#mn").style.display=b.dataset.t=="mn"?"":"none";
+  $("#rs").style.display=b.dataset.t=="rs"?"":"none";
+  if(b.dataset.t=="rs")rRender();
+});
+rRender();
+/* ===== End roster ===== */
 
 /* ===== Online counter ===== */
 const API="PASTE_YOUR_EXEC_URL_HERE";
