@@ -130,7 +130,7 @@ header button .ic{background:none;padding:0;margin:0;border-radius:0}
 <div style="display:flex;gap:8px;margin-top:10px"><input id="rnew" placeholder="Add a team member" autocomplete="off" style="padding:5px 10px"><button class="o" id="rAdd" style="white-space:nowrap;padding:5px 14px">Add member</button></div>
 <div class="rw" id="rtab" style="margin-top:10px"></div>
 <div class="bar"><button class="big" id="rCopy">Copy roster</button><button class="o" id="rClr">Clear roster</button></div>
-<div class="hint">Copy roster gives a tab-separated table you can paste into the sheet.</div>
+<div class="hint">Copy roster copies this week's off and leave days as Name and Day, ready to paste.</div>
 </div></div>
 <div style="display:none"><div class="w" id="t"></div><button id="bAll"></button><button id="bD"></button></div>
 <footer><b>Private:</b> your pasted text never leaves your browser. Only the team list and roster are saved in your Google Sheet, plus an anonymous online counter.</footer>
@@ -285,6 +285,21 @@ function rRender(){
   h+='<tr class="cnt"><td class="nm" style="background:#f3f6fa">Working</td>'+D.map(x=>`<td>${ppl.filter(p=>rGet(p,x.k)==="9am-6pm").length}</td>`).join("")+"</tr></table>";
   $("#rtab").innerHTML=h;
 }
+function rWeek(){
+  const D=rDays();if(!D.length)return null;
+  const n=new Date(),tk=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0");
+  const ti=D.findIndex(x=>x.k===tk),wd=k=>new Date(k+"T00:00:00").getDay();
+  let a,b;
+  if(ti>=0){a=Math.max(0,ti-wd(D[ti].k));b=Math.min(D.length-1,ti+6-wd(D[ti].k))}
+  else{a=0;b=Math.min(D.length-1,6-wd(D[0].k))}
+  return{D,a,b};
+}
+function rScroll(){
+  const w=rWeek();if(!w)return;
+  const box=$("#rtab"),th=box.querySelector('th[data-k="'+w.D[w.a].k+'"]'),nm=box.querySelector("th.nm");
+  if(!th||!nm)return;
+  box.scrollLeft=th.getBoundingClientRect().left-box.getBoundingClientRect().left+box.scrollLeft-nm.offsetWidth;
+}
 function rFill(pairs){
   const b=RV[brush][0],ops=[];
   const all=pairs.every(([p,k])=>rGet(p,k)===b);
@@ -316,7 +331,7 @@ $("#rtab").addEventListener("click",e=>{
   else return;
   rRender();send(ops);
 });
-$("#rmonth").addEventListener("change",rRender);
+$("#rmonth").addEventListener("change",()=>{rRender();rScroll()});
 function rAddName(){
   const n=$("#rnew").value.trim().replace(/\s+Ji$/i,"");
   if(!n)return;
@@ -328,17 +343,22 @@ $("#rAdd").onclick=rAddName;
 $("#rnew").addEventListener("keydown",e=>{if(e.key=="Enter"){e.preventDefault();rAddName()}});
 $("#rClr").onclick=()=>ask("Reset the whole roster?","All OFF and leave entries will be cleared for everyone.","Reset").then(ok=>{if(ok){ro={};rRender();send([{t:"clear"}])}});
 $("#rCopy").onclick=e=>{
-  const b=e.currentTarget,D=rDays();if(!D.length)return;
-  const t=["Name"].concat(D.map(x=>x.mo+" "+x.d)).join("\t")+"\n"+ppl.map(p=>[p].concat(D.map(x=>rGet(p,x.k))).join("\t")).join("\n");
-  const ok=()=>{toast("Roster copied");anim(b,"good",700)};
-  try{navigator.clipboard.writeText(t).then(ok,()=>toast("Copy failed"))}catch(err){toast("Copy failed")}
+  const b=e.currentTarget,w=rWeek();if(!w)return;
+  const L=[];
+  ppl.forEach(p=>{for(let i=w.a;i<=w.b;i++){
+    const x=w.D[i],v=rGet(p,x.k);
+    if(v!=="9am-6pm"&&!(v==="OFF"&&x.we))L.push(p+"\t"+new Date(x.k+"T00:00:00").toLocaleDateString("en",{weekday:"long"}));
+  }});
+  if(!L.length){toast("No off or leave days this week");return}
+  const ok=()=>{toast("Copied "+L.length+" rows");anim(b,"good",700)};
+  try{navigator.clipboard.writeText(L.join("\n")).then(ok,()=>toast("Copy failed"))}catch(err){toast("Copy failed")}
 };
 $("#tabs").addEventListener("click",e=>{
   const b=e.target.closest(".tab");if(!b)return;
   document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));
   $("#mn").style.display=b.dataset.t=="mn"?"":"none";
   $("#rs").style.display=b.dataset.t=="rs"?"":"none";
-  if(b.dataset.t=="rs")rRender();
+  if(b.dataset.t=="rs"){rRender();rScroll()}
 });
 rRender();
 /* ===== End roster ===== */
