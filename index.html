@@ -226,23 +226,24 @@ function rDays(){
     return{k:v+"-"+String(i+1).padStart(2,"0"),d:i+1,w:d.toLocaleDateString("en",{weekday:"short"}),mo:d.toLocaleDateString("en",{month:"short"}),we:d.getDay()===6}
   });
 }
+const rGet=(p,k)=>ro[p+"|"+k]||"9am-6pm";
 function rRender(){
   $("#rbrush").innerHTML=RV.map((r,i)=>`<button class="chip ${i==brush?'on':''}" data-b="${i}" style="background:${r[1]};color:${r[2]};cursor:pointer">${r[0]}</button>`).join("");
   const D=rDays();
   let h='<table><tr><th class="nm">Name</th>'+D.map(x=>`<th class="${x.we?'we':''}" data-k="${x.k}">${x.w}<br>${x.mo} ${x.d}</th>`).join("")+"</tr>";
   ppl.forEach((p,pi)=>{
     h+=`<tr><td class="nm" data-p="${pi}">${esc(p)}</td>`+D.map(x=>{
-      const v=ro[p+"|"+x.k]||"",r=RV.find(z=>z[0]==v);
+      const v=rGet(p,x.k),r=RV.find(z=>z[0]==v);
       return `<td class="c" data-p="${pi}" data-k="${x.k}" style="${r?'background:'+r[1]+';color:'+r[2]:''}">${v}</td>`;
     }).join("")+"</tr>";
   });
-  h+='<tr class="cnt"><td class="nm" style="background:#f3f6fa">Working</td>'+D.map(x=>`<td>${ppl.filter(p=>ro[p+"|"+x.k]==="9am-6pm").length}</td>`).join("")+"</tr></table>";
+  h+='<tr class="cnt"><td class="nm" style="background:#f3f6fa">Working</td>'+D.map(x=>`<td>${ppl.filter(p=>rGet(p,x.k)==="9am-6pm").length}</td>`).join("")+"</tr></table>";
   $("#rtab").innerHTML=h;
 }
 function rFill(keys,pairs){
   const b=RV[brush][0];
-  const all=pairs.every(([p,k])=>ro[p+"|"+k]===b);
-  pairs.forEach(([p,k])=>{if(all)delete ro[p+"|"+k];else ro[p+"|"+k]=b});
+  const all=pairs.every(([p,k])=>rGet(p,k)===b);
+  pairs.forEach(([p,k])=>{if(all||b==="9am-6pm")delete ro[p+"|"+k];else ro[p+"|"+k]=b});
 }
 $("#rbrush").addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(b){brush=+b.dataset.b;rRender()}});
 $("#rtab").addEventListener("click",e=>{
@@ -257,7 +258,7 @@ $("#rmonth").addEventListener("change",rRender);
 $("#rClr").onclick=()=>{if(confirm("Clear the whole roster?")){ro={};rRender()}};
 $("#rCopy").onclick=e=>{
   const D=rDays();if(!D.length)return;
-  const t=["Name"].concat(D.map(x=>x.mo+" "+x.d)).join("\t")+"\n"+ppl.map(p=>[p].concat(D.map(x=>ro[p+"|"+x.k]||"")).join("\t")).join("\n");
+  const t=["Name"].concat(D.map(x=>x.mo+" "+x.d)).join("\t")+"\n"+ppl.map(p=>[p].concat(D.map(x=>rGet(p,x.k))).join("\t")).join("\n");
   const ok=()=>{toast("Roster copied");anim(e.currentTarget,"good",700)};
   try{navigator.clipboard.writeText(t).then(ok,()=>toast("Copy failed"))}catch(err){toast("Copy failed")}
 };
