@@ -79,7 +79,9 @@ header #online.on{background:#1a9b57;color:#fff;font-weight:600}
 .rw th.we{background:#fdeec4}
 .rw td.nm{color:var(--tx)}
 .rw td.c.sel{box-shadow:inset 0 0 0 3px #154182}
-.rw span.x{color:#b42318;margin-left:8px;cursor:pointer;font-weight:400}
+.rw .nmw{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rw span.x{flex:none;width:22px;height:22px;line-height:20px;text-align:center;color:#b42318;border:1px solid #f0b4ae;border-radius:4px;cursor:pointer;font-weight:400;font-size:12px}
+.rw span.x:hover{background:#fde8e6}
 header button .ic{background:none;padding:0;margin:0;border-radius:0}
 #rs{flex:1;display:flex;flex-direction:column;padding-bottom:6px}
 #rs>.card{flex:1;display:flex;flex-direction:column;margin-bottom:0}
@@ -251,7 +253,7 @@ function rRender(){
   const D=rDays();
   let h='<table><tr><th class="nm">Name</th>'+D.map(x=>`<th class="${x.we?'we':''}" data-k="${x.k}">${x.w}<br>${x.mo} ${x.d}</th>`).join("")+"</tr>";
   ppl.forEach((p,pi)=>{
-    h+=`<tr><td class="nm" data-p="${pi}">${esc(p)}<span class="x" data-rm="${pi}" title="Remove from team">✕</span></td>`+D.map(x=>{
+    h+=`<tr><td class="nm" data-p="${pi}"><div class="nmw"><span>${esc(p)}</span><span class="x" data-rm="${pi}" title="Remove from team">✕</span></div></td>`+D.map(x=>{
       const v=rGet(p,x.k),r=RV.find(z=>z[0]==v),sel=ro[p+"|"+x.k]?" sel":"";
       return `<td class="c${sel}" data-p="${pi}" data-k="${x.k}" style="${r?'background:'+r[1]+';color:'+r[2]:''}">${v}</td>`;
     }).join("")+"</tr>";
