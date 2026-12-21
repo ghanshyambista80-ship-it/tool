@@ -130,7 +130,7 @@ header button .ic{background:none;padding:0;margin:0;border-radius:0}
 <div style="display:flex;gap:8px;margin-top:10px"><input id="rnew" placeholder="Add a team member" autocomplete="off" style="padding:5px 10px"><button class="o" id="rAdd" style="white-space:nowrap;padding:5px 14px">Add member</button></div>
 <div class="rw" id="rtab" style="margin-top:10px"></div>
 <div class="bar"><button class="big" id="rCopy">Copy roster</button><button class="o" id="rClr">Clear roster</button></div>
-<div class="hint">Copy roster copies this week's off and leave days as Name and Day, ready to paste.</div>
+<div class="hint">Copy roster copies this week's off and leave days as a Name and Day table, ready to paste.</div>
 </div></div>
 <div style="display:none"><div class="w" id="t"></div><button id="bAll"></button><button id="bD"></button></div>
 <footer><b>Private:</b> your pasted text never leaves your browser. Only the team list and roster are saved in your Google Sheet, plus an anonymous online counter.</footer>
@@ -342,16 +342,23 @@ function rAddName(){
 $("#rAdd").onclick=rAddName;
 $("#rnew").addEventListener("keydown",e=>{if(e.key=="Enter"){e.preventDefault();rAddName()}});
 $("#rClr").onclick=()=>ask("Reset the whole roster?","All OFF and leave entries will be cleared for everyone.","Reset").then(ok=>{if(ok){ro={};rRender();send([{t:"clear"}])}});
-$("#rCopy").onclick=e=>{
+$("#rCopy").onclick=async e=>{
   const b=e.currentTarget,w=rWeek();if(!w)return;
   const L=[];
   ppl.forEach(p=>{for(let i=w.a;i<=w.b;i++){
     const x=w.D[i],v=rGet(p,x.k);
-    if(v!=="9am-6pm"&&!(v==="OFF"&&x.we))L.push(p+"\t"+new Date(x.k+"T00:00:00").toLocaleDateString("en",{weekday:"long"}));
+    if(v!=="9am-6pm"&&!(v==="OFF"&&x.we))L.push([p,new Date(x.k+"T00:00:00").toLocaleDateString("en",{weekday:"long"})]);
   }});
   if(!L.length){toast("No off or leave days this week");return}
+  const wd=Math.max(...L.map(r=>r[0].length)),
+  txt=L.map(r=>r[0].padEnd(wd)+" --- "+r[1]).join("\n"),
+  html='<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse"><tr><th align="left">Name</th><th align="left">Day</th></tr>'+L.map(r=>"<tr><td>"+esc(r[0])+"</td><td>"+esc(r[1])+"</td></tr>").join("")+"</table>";
   const ok=()=>{toast("Copied "+L.length+" rows");anim(b,"good",700)};
-  try{navigator.clipboard.writeText(L.join("\n")).then(ok,()=>toast("Copy failed"))}catch(err){toast("Copy failed")}
+  try{
+    await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([html],{type:"text/html"}),"text/plain":new Blob([txt],{type:"text/plain"})})]);ok();
+  }catch(err){
+    try{await navigator.clipboard.writeText(txt);ok()}catch(e2){toast("Copy failed")}
+  }
 };
 $("#tabs").addEventListener("click",e=>{
   const b=e.target.closest(".tab");if(!b)return;
