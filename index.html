@@ -439,7 +439,7 @@ $("#tabs").addEventListener("click",e=>{
   $("#bp").style.display=b.dataset.t=="bp"?"":"none";
   $("#em").style.display=b.dataset.t=="em"?"grid":"none";
   $("#gm").style.display=b.dataset.t=="gm"?"":"none";
-  if(b.dataset.t=="gm"&&!$("#gframe").getAttribute("src"))$("#gframe").src="games.html";
+  if(b.dataset.t=="gm"&&!$("#gframe").getAttribute("src"))$("#gframe").src="games.html?v="+Date.now();
   if(b.dataset.t=="em"){eRender();eLoad()}
   if(b.dataset.t=="rs"){rRender();rScroll()}
 });
