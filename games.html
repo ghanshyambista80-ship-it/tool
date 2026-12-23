@@ -121,7 +121,7 @@ function play(v){
 }
 const API="https://script.google.com/macros/s/AKfycbxVQyPD_hanCx7bffmf6_ucqp31uktS8cVSs_x8LgrqqZZ4vevD_Yr-J9IAttzNaTIKgA/exec";
 const esc=x=>String(x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let ID="";try{ID=sessionStorage.getItem("gid")||""}catch(e){}
+let copied="",ID="";try{ID=sessionStorage.getItem("gid")||""}catch(e){}
 if(!ID){ID=Math.random().toString(36).slice(2,12);try{sessionStorage.setItem("gid",ID)}catch(e){}}
 const info=m=>$("#info").textContent=m;
 async function call(d){
@@ -134,7 +134,7 @@ const pack=()=>({game:"move",room:room.code,ver:room.ver,s:{s,pts,win},turn:t});
 function lock(on){["#size","#team","#mk","#jn"].forEach(q=>$(q).disabled=on);$("#menu").style.display=on?"none":""}
 async function apply(r){
   room=r;g=r.type;size=r.size;teams=r.teams;N=r.players.map(p=>p.n);
-  lock(true);$("#share").hidden=r.players.length>=r.size;$("#big").textContent=r.code;info(r.players.length>=r.size?G[g][1]:"Room "+r.code+" · "+G[g][1]+" · share this code only with your group");
+  lock(true);$("#share").hidden=r.players.length>=r.size||copied==r.code;$("#big").textContent=r.code;info(r.players.length>=r.size?G[g][1]:"Room "+r.code+" · "+G[g][1]+" · share this code only with your group");
   if(r.s.s){({s,pts,win}=r.s);t=r.turn;draw();return}
   $("#size").value=size;$("#team").checked=teams;start();
   if(r.players.length==r.size&&r.players[0].id==ID){const x=await call(pack());if(x&&room){room=x;draw()}}
@@ -173,12 +173,12 @@ $("#again").onclick=()=>$("#new").click();
 $("#full").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
 $("#cp").onclick=()=>{
   const x="Join my "+G[g][1]+" game. Open Team Desk, go to Games, type your name, enter code "+room.code+" and click Join.";
-  const done=()=>{$("#cp").textContent="Copied ✓";setTimeout(()=>$("#cp").textContent="Copy invite",1500)};
+  const done=()=>{copied=room.code;setTimeout(()=>$("#share").hidden=true,600);$("#cp").textContent="Copied ✓";setTimeout(()=>$("#cp").textContent="Copy invite",1500)};
   const old=()=>{const a=document.createElement("textarea");a.value=x;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();done()};
   navigator.clipboard?navigator.clipboard.writeText(x).then(done,old):old();
 };
 $("#cc").onclick=$("#big").onclick=()=>{
-  const done=()=>{$("#cc").textContent="Copied ✓";setTimeout(()=>$("#cc").textContent="Copy code",1500)};
+  const done=()=>{copied=room.code;setTimeout(()=>$("#share").hidden=true,600);$("#cc").textContent="Copied ✓";setTimeout(()=>$("#cc").textContent="Copy code",1500)};
   const old=()=>{const a=document.createElement("textarea");a.value=room.code;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();done()};
   navigator.clipboard?navigator.clipboard.writeText(room.code).then(done,old):old();
 };
