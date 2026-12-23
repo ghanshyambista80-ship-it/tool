@@ -1,174 +1,602 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Team Desk Break Room</title>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Team Desk</title>
+<meta name="claude:search" content="A small internal tool for support staff. Paste seller and order page text to build cancellation rows, plan team breaks by time slot, and paint a monthly team roster grid. Looks like a blue-header dashboard with cards and coloured chips.">
+<link rel="icon" type="image/png" href="https://raw.githubusercontent.com/ghanshyambista80-ship-it/tool/main/kaaziventures.png">
+<link rel="apple-touch-icon" href="https://raw.githubusercontent.com/ghanshyambista80-ship-it/tool/main/kaaziventures.png">
 <style>
+:root{--pri:#154182;--tx:#1f2937;--mut:#6b7280;--bd:#e3e7ee;--bg:#f3f6fa;--ok:#1a9b57;--warn:#e0a100;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
-body{margin:0;padding:12px;background:#f3f6fa;color:#111827;font:13px "Segoe UI",system-ui,sans-serif;color-scheme:light}
-main{background:#fff;border:1px solid #d9e0ea;border-radius:8px;padding:12px}
-h1{font-size:15px;margin:0 0 14px}
-button,select,input{font:inherit;color:inherit;background:#fff;border:1px solid #d5dbe5;border-radius:6px;padding:7px 11px}
-button{cursor:pointer;font-weight:600}
-.go,#menu button.on{background:#1f4e9f;border-color:#1f4e9f;color:#fff}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.right{margin-left:auto}
-#top{border-bottom:1px solid #e3e7ee;padding-bottom:10px}
-#hud{display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:center;margin:10px 0}
-#score{display:contents}
-.pc{order:1;display:flex;gap:10px;align-items:center;min-width:170px;border:1px solid #d5dbe5;border-radius:6px;padding:9px 11px;font-weight:600;background:#f8fafc;border-left:4px solid}
-.pc.r{order:3}.pc b{margin-left:auto;font-size:16px}
-.pc.on{outline:2px solid #1f4e9f;background:#eef4ff}
-.pc small{background:#dbe8ff;color:#1f4e9f;border-radius:10px;padding:1px 7px;font-size:9px}
-#mid{order:2;text-align:center}#turn{font-weight:700;font-size:14px}#info{color:#6b7280;font-size:11px}
-#opts{order:4}
-#stage{background:#f1f4f9;border:1px solid #d9e0ea;border-radius:8px;padding:16px;text-align:center;min-height:360px;display:flex;flex-direction:column;justify-content:center}
-#board{display:grid;justify-content:center;gap:8px}
-.c{padding:0;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-weight:700}
-.mc{background:#e2e8f0;font-size:clamp(14px,4vw,24px);box-shadow:0 1px 2px #0002}
-.big{font-size:40px;font-weight:700}
-.dot{background:#1f2937;border-radius:50%}.ln{background:#d5dbe5;cursor:pointer;border-radius:3px}
-#foot{margin-top:12px}
-button,.c,.ln,.pc{transition:transform .2s,background-color .3s,box-shadow .2s,outline-color .2s}
-button:hover{transform:translateY(-1px)}button:active,.c:active{transform:scale(.93)}
-.c:hover{box-shadow:0 4px 12px #1f4e9f40}.ln:hover{background:#9cb8e8}
-.pc.on{transform:scale(1.04)}
-.flip{animation:flip .4s ease}@keyframes flip{from{transform:rotateY(90deg)}to{transform:none}}
-.drop{animation:drop .45s cubic-bezier(.4,0,.6,1.35)}@keyframes drop{from{transform:translateY(-280px)}to{transform:none}}
-.pop{animation:pop .35s ease}@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.15)}100%{transform:none}}
-.won{animation:pop .6s ease 3}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--tx);font:14px/1.45 "Segoe UI",system-ui,Arial,sans-serif}
+header{background:var(--pri);color:#fff;padding:8px 20px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:50}
+header h1{font-size:17px;margin:0;font-weight:600}header span{margin-left:auto;background:rgba(255,255,255,.2);padding:3px 12px;border-radius:12px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px;padding:10px 20px 4px;align-items:stretch}
+section{display:flex;flex-direction:column}
+section>.card:last-child{flex:1;margin-bottom:0}
+@media(max-width:1000px){main{grid-template-columns:1fr;padding:12px}header{padding:12px}}
+.card{background:#fff;border:1px solid var(--bd);border-radius:6px;padding:12px 14px;margin-bottom:10px}
+h2{font-size:14px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+h2 b{width:22px;height:22px;border-radius:50%;background:var(--pri);color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+h2 em{margin-left:auto;font-style:normal;font-weight:400;color:var(--mut);font-size:12px;text-align:right}
+.top{display:flex;gap:8px;align-items:flex-start}
+textarea,input{width:100%;font:inherit;color:var(--tx);background:#fff;border:1px solid #cfd6e0;border-radius:4px;padding:8px 10px}
+textarea{height:clamp(80px,14vh,130px);resize:vertical;flex:1}
+input:focus,textarea:focus{outline:2px solid #9cc2f0;border-color:var(--pri)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);margin-bottom:3px}
+label i{width:8px;height:8px;border-radius:50%;background:#cbd2dc}
+.f.ok i{background:var(--ok)}.f.miss i{background:var(--warn)}.f.miss input{border-color:var(--warn)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.chip{border:1px solid transparent;border-radius:14px;padding:4px 10px;color:var(--tx);font-size:13px}
+.chip.on{outline:2px solid var(--pri);font-weight:600}
+button{font:inherit;padding:8px 16px;border-radius:4px;border:1px solid var(--pri);background:var(--pri);color:#fff;cursor:pointer;transition:transform .06s,background .1s}
+button.o{background:#fff;color:var(--tx);border-color:#cfd6e0}
+button:hover{filter:brightness(.96)}button:active{transform:scale(.94)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.big{padding:10px 22px;font-weight:600}
+.w{height:350px;overflow:auto;border:1px solid var(--bd);border-radius:4px}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mut);font-weight:600;font-size:12px;position:sticky;top:0;background:#fff;z-index:1;box-shadow:0 1px 0 var(--bd)}td:first-child{color:var(--mut);width:1%}
+td a{color:var(--pri)}
+.empty{color:var(--mut);text-align:center;padding:28px 0}.hint{color:var(--mut);font-size:12px;margin-top:10px}
+kbd{background:#eef1f6;border:1px solid var(--bd);border-radius:3px;padding:0 5px;font-size:11px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:#1f2937;color:#fff;padding:9px 18px;border-radius:20px;opacity:0;transition:.15s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.spin{animation:rot .7s ease-in-out}@keyframes rot{to{transform:rotate(360deg)}}
+.newrow{animation:flash .5s}@keyframes flash{from{background:rgba(21,65,130,.25)}to{background:transparent}}
+button.good{background:var(--ok)!important;border-color:var(--ok)!important;color:#fff!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+main{flex:1}
+main>section:first-child>.card:first-child{flex:1;display:flex;flex-direction:column}
+main>section:first-child>.card:first-child .top{flex:1;align-items:stretch}
+main>section:first-child>.card:first-child textarea{height:auto;min-height:80px}
+#c2{flex:none;margin-bottom:0}
+#c4{display:flex;flex-direction:column}
+#bout{flex:1}
+.card.off{opacity:.45;transition:opacity .15s}
+#bk .chip,#brm .chip{font-size:12px;padding:3px 9px;cursor:pointer}
+#bk .chip{background:#eef1f6}
+.slot{display:flex;align-items:flex-start;gap:8px;margin-top:6px}
+.slot>label{width:76px;flex:none;margin:4px 0 0;font-size:12px;font-weight:600;color:var(--tx)}
+.slot .chips{margin-top:0;gap:5px}
+#bk .chip.on{background:#fdeec4}
+footer{text-align:center;color:var(--mut);font-size:11px;padding:2px 24px 6px}
+footer b{color:var(--ok)}
+header button{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35);padding:5px 14px}
+header #online{background:rgba(255,255,255,.2)}
+header #online.on{background:#1a9b57;color:#fff;font-weight:600}
+#tabs{display:flex;gap:6px;padding:8px 20px 0}
+.tab{background:#fff;color:var(--tx);border-color:#cfd6e0}
+.tab.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+#rs{padding:10px 20px}
+.rw{overflow:auto;border:1px solid var(--bd);border-radius:4px;background:#fff;max-height:70vh}
+.rw table{border-collapse:separate;border-spacing:0;width:auto}
+.rw th,.rw td{padding:6px 8px;border-right:1px solid var(--bd);border-bottom:1px solid var(--bd);text-align:center;font-size:12px;min-width:78px;white-space:nowrap}
+.rw th{cursor:pointer;line-height:1.3}
+.rw th.nm,.rw td.nm{position:sticky;left:0;background:#fff;text-align:left;min-width:150px;font-weight:600;z-index:2;cursor:pointer}
+.rw th.nm{z-index:3}
+.rw td.c{cursor:pointer;user-select:none;font-weight:600}
+.rw tr.cnt td{background:#f3f6fa;color:var(--mut);cursor:default}
+.rw th.we{background:#fdeec4}
+.rw td.nm{color:var(--tx)}
+.rw td.c.sel{box-shadow:inset 0 0 0 3px #154182}
+.rw .nmw{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rw span.x{flex:none;width:22px;height:22px;line-height:20px;text-align:center;color:#b42318;border:1px solid #f0b4ae;border-radius:4px;cursor:pointer;font-weight:400;font-size:12px}
+.rw span.x:hover{background:#fde8e6}
+#mdl{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:200;padding:16px}
+.mbox{background:#fff;color:var(--tx);border-radius:12px;padding:26px 26px 22px;width:min(100%,380px);text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.28)}
+.mic{width:50px;height:50px;border-radius:50%;background:#fde8e6;color:#b42318;font-size:28px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+.mbox h3{margin:0 0 6px;font-size:18px}
+.mbox p{margin:0 0 20px;color:var(--mut);font-size:14px}
+.mbtn{display:flex;gap:10px;justify-content:center}
+.mbtn button{min-width:116px;padding:10px 18px;font-weight:600}
+#mr{background:#d92d20;border-color:#d92d20}
+header button .ic{background:none;padding:0;margin:0;border-radius:0}
+#rs{flex:1;display:flex;flex-direction:column;padding-bottom:6px}
+#rs>.card{flex:1;display:flex;flex-direction:column;margin-bottom:0}
+#rs .rw{flex:1;max-height:none;min-height:320px}
+#rs .rw th,#rs .rw td{padding:14px 8px;font-size:13px;min-width:88px}
+#rs .rw th.nm,#rs .rw td.nm{min-width:200px;font-size:14px}
+#em{display:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:10px 20px;flex:1;align-items:start}
+@media(max-width:1000px){#em{grid-template-columns:1fr;padding:12px}}
+.er{display:flex;align-items:center;gap:8px;margin-top:8px}.er button{padding:4px 10px;color:#b42318}.er span{width:140px;flex:none;font-weight:600;font-size:13px}
+#eprev{width:100%;height:600px;border:1px solid var(--bd);border-radius:4px;background:#fff}
+#em select{font:inherit;padding:6px 10px;border:1px solid #cfd6e0;border-radius:4px;background:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+main{grid-template-columns:minmax(0,1fr)}
+#bp{flex:1;display:flex;flex-direction:column;padding:10px 20px}
+#bp>section{flex:1}
+#em{align-items:stretch}
+#em>.card{display:flex;flex-direction:column;margin-bottom:0}
+#eprev{flex:1;height:auto;min-height:520px}
+/* ===== Small laptop screens ===== */
+@media (min-width:761px) and (max-width:1440px),(min-width:761px) and (max-height:800px){
+body{font-size:12.5px}
+header{padding:5px 14px}header h1{font-size:15px}
+header button{padding:3px 10px}
+#tabs{padding:6px 14px 0}.tab{padding:4px 12px}
+main,#bp,#rs,#em{padding:8px 14px 4px;gap:8px}
+.card{padding:8px 12px;margin-bottom:8px}
+h2{font-size:13px;margin-bottom:5px}h2 b{width:19px;height:19px;font-size:11px}
+textarea,input{padding:5px 8px}
+button{padding:5px 12px}.big{padding:6px 16px}
+.bar{margin-top:6px}.hint{margin-top:5px;font-size:11px}
+.chips{gap:5px}.chip{padding:3px 9px;font-size:12px}
+.slot{margin-top:4px}
+#rbrush .chip{padding:3px 10px}
+#rs .rw{min-height:220px}
+#rs .rw th,#rs .rw td{padding:6px;font-size:12px;min-width:72px}
+#rs .rw th.nm,#rs .rw td.nm{min-width:160px;font-size:12.5px}
+.rw span.x{width:19px;height:19px;line-height:17px}
+.er{margin-top:5px}.er span{font-size:12px;width:120px}
+#em select{padding:4px 8px}
+#eprev{min-height:360px}
+footer{font-size:10px;padding-bottom:4px}
+}
+#mi{margin:0 0 16px;text-align:center}
+#mr.blue{background:var(--pri);border-color:var(--pri)}
+.mic.blue{background:none}.mic img{border-radius:50%;object-fit:contain}
+button.ld,button.ld:disabled{opacity:.85;cursor:wait}
+button.ld::before{content:"";display:inline-block;width:12px;height:12px;margin-right:7px;vertical-align:-2px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:rot .7s linear infinite!important}
+#elist input.sv{border-color:var(--ok);background:#e8f6ee}#elist input.sv::placeholder{color:var(--ok);font-weight:600;opacity:1}
 </style></head><body>
-<main>
-<h1>🎮 Break Room</h1>
-<div class="row" id="top"><div class="row" id="menu"></div>
-<div class="row right"><input id="me" placeholder="Your name" maxlength="20"><button class="go" id="mk">Create Room</button><input id="code" placeholder="Room code" maxlength="4" inputmode="numeric" style="width:100px"><button id="jn">Join</button></div></div>
-<div id="hud"><div id="score"></div><div id="mid"><div id="turn"></div><div id="info">Practice mode • Create a room to play online.</div></div>
-<div class="row" id="opts"><select id="size"><option value="2">1 vs 1</option><option value="3">3 players</option><option value="4">4 players</option><option value="5">5 players</option><option value="6">6 players</option></select><label><input type="checkbox" id="team"> 2 teams</label><button id="new">↻ Restart</button></div></div>
-<div id="stage"><div id="board"></div></div>
-<div class="row" id="foot"><button id="again">↻ Restart game</button><button id="full">⛶ Full screen</button><button id="lv">Practice mode</button></div>
+<header><h1>Team Desk</h1><button id="rf" title="Get the latest roster from everyone"><span class="ic" style="display:inline-block;line-height:1">↻</span> Refresh</button><span id="online">● … online</span></header>
+<div id="tabs"><button class="tab on" data-t="mn">Cancellations</button><button class="tab" data-t="bp">Break Plan</button><button class="tab" data-t="rs">Roster</button><button class="tab" data-t="em">E-mail</button><button class="tab" data-t="gm">Games</button></div>
+<main id="mn">
+<section>
+<div class="card"><h2><b>1</b>Paste page text<em>Copy the seller page and the order page with Ctrl+A, Ctrl+C</em></h2>
+<div class="top"><textarea id="raw" placeholder="Paste here. Both pages together is fine."></textarea>
+<div style="display:flex;flex-direction:column;justify-content:space-between;align-self:stretch;gap:8px"><button class="o" id="bC" style="color:#b42318;border-color:#f0b4ae">Clear</button></div></div></div>
+<div class="card" id="c2"><h2><b>2</b>Check details<em id="found">0 of 6 found</em></h2>
+<div class="grid" id="g"></div>
+<label style="margin-top:10px">Reason</label><div class="chips" id="chips"></div>
+<div class="bar"><button class="big" id="bA">Add row</button><button class="o" id="bT">Copy this row</button></div>
+<div class="hint" style="margin-top:6px">Shortcut: <kbd>Ctrl</kbd> + <kbd>Enter</kbd> adds the row.</div></div>
+</section>
 </main>
+<div id="bp" style="display:none">
+<section id="s2">
+<div class="card" id="c4"><h2><b>3</b>Break plan<em>Tap names under each time</em></h2>
+<div id="bk"></div>
+<div class="slot"><label style="color:#b42318">Remove</label><div class="chips" id="brm"></div></div>
+<div style="display:flex;gap:8px;margin-top:8px"><input id="bnew" placeholder="Add a new name" autocomplete="off" style="padding:5px 10px"><button class="o" id="bAdd" style="white-space:nowrap;padding:5px 14px">Add name</button></div>
+<label style="margin-top:8px">Message</label>
+<div id="bout" style="min-height:90px;border:1px solid #cfd6e0;border-radius:4px;padding:6px 10px;background:#fff;white-space:pre-wrap;line-height:1.4;font-size:13px"></div>
+<div class="bar" style="margin-top:8px"><button class="big" id="bCopy" style="padding:7px 20px">Copy plan</button><button class="o" id="bClr" style="padding:7px 16px">Clear plan</button></div></div>
+</section>
+</div>
+<div id="rs" style="display:none">
+<div class="card"><h2><b>R</b>Roster<em>Pick OFF or a leave type, then click cells. Click a filled cell again to remove it. Click a date to fill the day, a name to fill the row.</em></h2>
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+<input type="month" id="rmonth" style="width:auto;padding:5px 10px">
+<div class="chips" id="rbrush" style="margin:0"></div>
+<label style="margin:0;font-size:13px">Color <input type="color" id="rcol" title="Change the color of the selected brush" style="width:38px;height:30px;padding:0;border:1px solid #cfd6e0;cursor:pointer"></label>
+</div>
+<div style="display:flex;gap:8px;margin-top:10px"><input id="rnew" placeholder="Add a team member" autocomplete="off" style="padding:5px 10px"><button class="o" id="rAdd" style="white-space:nowrap;padding:5px 14px">Add member</button></div>
+<div class="rw" id="rtab" style="margin-top:10px"></div>
+<div class="bar"><button class="big" id="rCopy">Copy roster</button><button class="big" id="rSend">Send e-mail</button><button class="o" id="rClr">Clear roster</button></div>
+<div class="hint">Copy roster copies off and leave days for the current week (Monday to Sunday) as a Name and Day table, ready to paste.</div>
+</div></div>
+<div id="gm" style="display:none;flex:1"><iframe id="gframe" title="Games" allowfullscreen style="width:100%;height:100%;min-height:720px;border:0"></iframe></div>
+<div id="em">
+<div class="card"><h2><b>E</b>Team e-mail<em id="estat"></em></h2>
+<div id="elist"></div>
+<div class="bar"><button class="big" id="eSave">Save e-mails</button></div>
+<div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap"><select id="eweek"><option value="0">This week</option><option value="1">Next week</option></select><button class="big" id="eSend">Send day off e-mails</button></div>
+<div class="hint">Each person with an OFF or leave day that week, and a saved e-mail, gets their own message. Saved addresses stay hidden. Type a new one to change it, or press ✕ to remove it. The regular Saturday OFF is not listed.</div></div>
+<div class="card"><h2><b>P</b>Preview<em><select id="ewho"></select></em></h2>
+<iframe id="eprev" title="E-mail preview"></iframe></div>
+</div>
+<div style="display:none"><div class="w" id="t"></div><button id="bAll"></button><button id="bD"></button></div>
+<footer><b>Private:</b> your pasted text never leaves your browser. Only the team list, roster and team e-mails are saved in your Google Sheet, plus an anonymous online counter.</footer>
+<div id="mdl"><div class="mbox"><div class="mic">!</div><h3 id="mt"></h3><p id="mm"></p><input id="mi" type="password" autocomplete="off"><div class="mbtn"><button class="o" id="mk">Keep</button><button id="mr">Remove</button></div></div></div>
+<div id="toast"></div>
 <script>
-const $=q=>document.querySelector(q),DEF=["Ghanshyam","Shruti","Rashu","Sonu","Anu","Hem Raj"],C=["#2463c4","#d0561c","#168a4a","#8b3fb8","#b07c00","#cc2a66"];
-const G={mem:["🧠","Memory Match"],tic:["❌","Tic Tac Toe"],four:["🔴","Four in a Row"],dots:["🟦","Dots and Boxes"],bomb:["💣","Number Bomb"],math:["➗","Quick Math"],word:["🔤","Word Chain"],dice:["🎲","Lucky Dice"]};
-let N=DEF,room=null,busy=false,g="mem",s,t,size,teams,pts,win;
-const side=i=>teams?i%2:i,name=k=>teams?"Team "+"AB"[k]:N[k],rnd=n=>Math.floor(Math.random()*n);
-const sides=()=>teams?2:size,next=()=>t=(t+1)%size;
-const best=()=>{const m=Math.max(...pts);win=pts.map((v,i)=>i).filter(i=>pts[i]==m)};
-const btn=(v,txt,style="",cls="")=>`<button class="c ${cls}" data-v="${v}" style="${style}">${txt}</button>`;
-function grid(cols,w){const b=$("#board");b.style.gridTemplateColumns=`repeat(${cols},minmax(0,${w}px))`;b.style.gridTemplateRows="";b.style.gap="6px"}
-function ask(){const a=2+rnd(18),b=2+rnd(11),o=rnd(3);s.q=a+" "+"+−×"[o]+" "+b;s.a=[a+b,a-b,a*b][o]}
-function start(){
-  size=+$("#size").value;
-  if(g=="tic"&&!$("#team").checked){size=2;$("#size").value=2}
-  teams=$("#team").checked&&size%2==0&&size>2;t=0;win=null;pts=Array(sides()).fill(0);s={b:{},n:0};
-  if(g=="mem"){s.d=[..."🍎🍌🍇🍉🍓🍒🥝🍍🥕🌽🍕🍩🍪🍔🌮🍿🐶🐱🐼🦊🐸🐵🦁🐯⚽🏀🎸🚗🚀🌙"].slice(0,24).flatMap(x=>[x,x]).sort(()=>Math.random()-.5);s.o=[];s.m={}}
-  if(g=="bomb")s={lo:1,hi:100,x:1+rnd(100)};
-  if(g=="math")ask();
-  if(g=="word")s={words:[],n:0};
-  if(g=="dice")s={hold:0,roll:"🎲"};
-  draw();
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const K=[["sellerId","Seller Center ID"],["shop","Shop name"],["orderId","Order ID"],["itemId","Item ID"],["pkg","Package ID"],["status","Status"]];
+const R=[["Customer requested","#fdeec4"],["Customer not reachable","#dde8f3"],["Custom Made","#dfe9d8"],["Pricing Error - Internal","#d6dbe6"],["Wrong Price","#f9dfd0"],["Out of stock","#e0e0e0"],["Scan Issue","#ececec"]];
+const HEAD=["Seller Center ID","Shop name","Order ID","Item ID","Package ID","Reason","Status"];
+let reason=R[0][0],rows=[];
+$("#g").innerHTML=K.map(k=>`<div class="f" id="f_${k[0]}"><label><i></i>${k[1]}</label><input id="${k[0]}" autocomplete="off"></div>`).join("");
+function chips(){$("#chips").innerHTML=R.map(r=>`<button class="chip ${r[0]==reason?'on':''}" style="background:${r[1]}" data-r="${r[0]}">${r[0]}</button>`).join("")}
+$("#chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(b){reason=b.dataset.r;chips()}});
+const RX={sellerId:/Seller Center ID\s*:?\s*([A-Z0-9]{6,})/i,orderId:/Order\s*#?\s*:?\s*(\d{12,})/i,itemId:/Item ID\s*:?\s*(\d{10,})/i,pkg:/Package\s*(?:ID)?\s*:?\s*([A-Z]{2,}\d[A-Z0-9]{5,})/i,status:/\b([A-Z]{3,}(?:_[A-Z]{2,})+)\b/,shop:/(?<!ID\s)Seller\s*:\s*([A-Za-z][^\r\n]*?)(?:\s*Marketplace|\s{2,}|\r|\n|$)/i};
+function pickStatus(t){const i=t.search(/All Items/i),s=i>=0?t.slice(i):t;
+const d=s.match(/\b([A-Z]{3,}(?:_[A-Z]{2,})*)\b\s*\d{1,2}-[A-Za-z]{3}-\d{4}/);if(d&&!/PRE_PROMISE/.test(d[1]))return d[1];
+const a=(s.match(/\b[A-Z]{3,}(?:_[A-Z]{2,})*\b/g)||[]).filter(x=>x!=="PRE_PROMISE");return a.find(x=>/READY|PENDING|SHIP|DELIVER|CANCEL|RETURN|PACK|FAIL|LOST|INIT|CONFIRM/.test(x))||a.find(x=>!/WALLET|COD|CASH|ESEWA|KHALTI|IME|PAY|CARD|BANK|NPR|STANDARD/.test(x))||a[0]||""}
+function parse(){const t=$("#raw").value;for(const k in RX){const m=t.match(RX[k]);if(m)$("#"+k).value=m[1].trim()}const st=pickStatus(t);if(st)$("#status").value=st;
+if(!RX.shop.test(t)){const pm=t.match(/9[78]\d{8}\b/);if(pm){const L=t.slice(0,pm.index).split(/\r?\n|\t/).map(s=>s.trim()).filter(Boolean);if(L.length)$("#shop").value=L[L.length-1]}}
+$("#shop").value=$("#shop").value.replace(/\s*Marketplace.*$/i,"").trim();mark()}
+function mark(){let n=0;const pasted=$("#raw").value.trim()!=="";K.forEach(k=>{const v=$("#"+k[0]).value.trim();if(v)n++;const f=$("#f_"+k[0]);f.classList.toggle("ok",!!v);f.classList.toggle("miss",!v&&pasted)});$("#found").textContent=n+" of 6 found";const M=multi();$("#bA").textContent=M?"Add "+M.p.length+" rows":"Add row"}
+$("#raw").addEventListener("input",parse);K.forEach(k=>$("#"+k[0]).addEventListener("input",mark));
+const val=()=>["sellerId","shop","orderId","itemId","pkg"].map(k=>$("#"+k).value.trim()).concat([reason,$("#status").value.trim()]);
+function anim(el,c,ms){if(!el)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c);setTimeout(()=>el.classList.remove(c),ms)}
+let tt;function toast(m){const e=$("#toast");e.textContent=m;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),1800)}
+function save(){}
+function ask(title,msg,ok,opt={}){
+  return new Promise(res=>{
+    const m=$("#mdl"),inp=$("#mi");
+    $("#mt").textContent=title;$("#mm").textContent=msg;$("#mr").textContent=ok||"Remove";
+    $("#mk").textContent=opt.cancel||"Keep";
+    $("#mr").classList.toggle("blue",!!opt.blue);
+    $(".mic").classList.toggle("blue",!!opt.blue);$(".mic").innerHTML=opt.blue?'<img src="'+LOGO+'" alt="" width="50" height="50">':"!";
+    inp.style.display=opt.input?"":"none";inp.value="";
+    m.style.display="flex";(opt.input?inp:$("#mk")).focus();
+    const done=yes=>{m.style.display="none";m.onclick=null;document.removeEventListener("keydown",key);res(opt.input?(yes?inp.value:null):yes)};
+    const key=e=>{if(e.key=="Escape")done(false);else if(e.key=="Enter"&&e.target===inp){e.preventDefault();done(true)}};
+    $("#mr").onclick=()=>done(true);$("#mk").onclick=()=>done(false);
+    m.onclick=e=>{if(e.target===m)done(false)};
+    document.addEventListener("keydown",key);
+  });
 }
-let seen=[],seenKey="";
-function draw(){
-  const b=$("#board");let h="";
-  const col=k=>s.b[k]===undefined?"":"background:"+C[s.b[k]];
-  if(g=="mem"){grid(8,50);s.d.forEach((e,i)=>{const own=s.m[i],show=own!==undefined||s.o.includes(i);h+=btn(i,show?e:"",own!==undefined?"background:"+C[own]:show?"background:#fff":"","mc")})}
-  if(g=="tic"){grid(3,96);for(let i=0;i<9;i++)h+=btn(i,["✕","◯"][s.b[i]]||"",col(i)+";font-size:44px")}
-  if(g=="four"){grid(10,48);for(let r=0;r<8;r++)for(let c=0;c<10;c++)h+=btn(c,"",col(r+"_"+c)+";border-radius:50%")}
-  if(g=="dots"){b.style.gap="0";b.style.gridTemplateColumns=b.style.gridTemplateRows="repeat(5,12px 46px) 12px";
-    for(let i=0;i<11;i++)for(let j=0;j<11;j++){const k=i+"_"+j;h+=i%2==0&&j%2==0?'<div class="dot"></div>':i%2&&j%2?`<div style="${col(k)}"></div>`:`<div class="ln" data-v="${k}" style="${col(k)}"></div>`}}
-  if(g=="bomb"){grid(1,320);h=`<div>The bomb is between</div><div class="big">${s.lo} – ${s.hi}</div><input id="in" type="number" placeholder="Your number"><button class="go" data-v="ok">Guess</button>`}
-  if(g=="math"){grid(1,320);h=`<div class="big">${s.q}</div><input id="in" type="number" placeholder="Answer"><button class="go" data-v="ok">Submit</button><div>Question ${s.n+1} of ${size*5}</div>`}
-  if(g=="word"){grid(1,360);const l=s.words.at(-1);h=`<div class="big">${l||"Start!"}</div><div>${l?"Next word starts with "+l.slice(-1).toUpperCase():"Type any word"}</div><input id="in" autocomplete="off"><button class="go" data-v="ok">Add word</button><button data-v="pass">I’m stuck</button>`}
-  if(g=="dice"){grid(1,320);h=`<div class="big">${s.roll}</div><div>This turn: ${s.hold}. First to 50 wins, a 1 loses the turn.</div><button class="go" data-v="roll">Roll</button><button data-v="keep">Keep points</button>`}
-  b.innerHTML=h;
-  $("#turn").textContent=win?(g=="bomb"?"💥 "+name(s.boom)+" hit the bomb":win.length==1?"🏆 "+name(win[0])+" wins!":"Draw: "+win.map(name).join(", ")):N[t]+"’s turn";
-  if(room&&room.players.length<room.size)$("#turn").textContent="Waiting for players "+room.players.length+"/"+room.size;
-  const scored=["mem","dots","math","word","dice"].includes(g);
-  const who=teams?["Team A","Team B"]:N.slice(0,size);
-  $("#score").innerHTML=who.map((p,i)=>{const on=!win&&i==side(t);return `<div class="pc ${on?"on":""} ${i<Math.ceil(who.length/2)?"":"r"}" style="border-left-color:${C[i]}">${esc(p)}${on?" <small>ACTIVE TURN</small>":""}<b>${scored?pts[i]:""}</b></div>`}).join("");
-  animate();
-  $("#in")?.focus();
-}
-function animate(){
-  const b=$("#board");if(!b.children)return;
-  const now=[...b.children].map(e=>e.outerHTML),same=seenKey==g;
-  if(same)[...b.children].forEach((e,i)=>{if(seen[i]!==now[i])e.classList.add(g=="mem"?"flip":g=="four"?"drop":"pop")});
-  seen=now;seenKey=g;$("#turn").classList.toggle("won",!!win);
-}
-function play(v){
-  const me=side(t);
-  if(g=="mem"){const i=+v;if(s.m[i]!==undefined)return;if(s.o.length>1)s.o=[];if(s.o.includes(i))return;s.o.push(i);
-    if(s.o.length==2){const[a,c]=s.o;if(s.d[a]===s.d[c]){s.m[a]=s.m[c]=me;pts[me]++;s.o=[];if(Object.keys(s.m).length==48)best()}
-      else next()}}
-  if(g=="tic"){if(s.b[v]!==undefined)return;s.b[v]=me;
-    if(["012","345","678","036","147","258","048","246"].some(l=>[...l].every(i=>s.b[i]===me)))win=[me];else if(Object.keys(s.b).length==9)win=[0,1];else next()}
-  if(g=="four"){let r=7;while(r>=0&&s.b[r+"_"+v]!==undefined)r--;if(r<0)return;s.b[r+"_"+v]=me;
-    for(const[a,c]of[[0,1],[1,0],[1,1],[1,-1]]){let n=1;for(const d of[1,-1])for(let i=1;s.b[(r+a*i*d)+"_"+(+v+c*i*d)]===me;i++)n++;if(n>3)win=[me]}
-    if(!win){if(Object.keys(s.b).length==80)win=pts.map((x,i)=>i);else next()}}
-  if(g=="dots"){if(s.b[v]!==undefined)return;s.b[v]=me;let got=0;
-    for(let i=1;i<10;i+=2)for(let j=1;j<10;j+=2){const k=i+"_"+j;if(s.b[k]===undefined&&[(i-1)+"_"+j,(i+1)+"_"+j,i+"_"+(j-1),i+"_"+(j+1)].every(x=>s.b[x]!==undefined)){s.b[k]=me;pts[me]++;got=1}}
-    if(pts.reduce((a,c)=>a+c)==25)best();else if(!got)next()}
-  if(g=="bomb"){const x=+$("#in").value;if(!Number.isInteger(x)||x<s.lo||x>s.hi)return;
-    if(x==s.x){s.boom=me;win=pts.map((q,i)=>i).filter(i=>i!=me)}else{x<s.x?s.lo=x+1:s.hi=x-1;next()}}
-  if(g=="math"){if($("#in").value==="")return;if(+$("#in").value===s.a)pts[me]++;s.n++;if(s.n==size*5)best();else{next();ask()}}
-  if(g=="word"){if(v=="ok"){const w=$("#in").value.trim().toLowerCase(),l=s.words.at(-1);
-      if(!/^[a-z]{2,}$/.test(w)||s.words.includes(w)||(l&&w[0]!=l.slice(-1)))return;s.words.push(w);pts[me]++}
-    s.n++;if(s.n==size*5)best();else next()}
-  if(g=="dice"){if(v=="roll"){const d=1+rnd(6);s.roll="⚀⚁⚂⚃⚄⚅"[d-1];if(d==1){s.hold=0;next()}else s.hold+=d}
-    else{pts[me]+=s.hold;s.hold=0;if(pts[me]>=50)win=[me];else next()}}
-  draw();
-}
-const API="https://script.google.com/macros/s/AKfycbxVQyPD_hanCx7bffmf6_ucqp31uktS8cVSs_x8LgrqqZZ4vevD_Yr-J9IAttzNaTIKgA/exec";
-const esc=x=>String(x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let ID="";try{ID=sessionStorage.getItem("gid")||""}catch(e){}
-if(!ID){ID=Math.random().toString(36).slice(2,12);try{sessionStorage.setItem("gid",ID)}catch(e){}}
-const info=m=>$("#info").textContent=m;
-async function call(d){
-  try{const j=await(await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({...d,id:ID})})).json();
-    if(j.room)return j.room;info(j.error||"Redeploy the Apps Script first");
-  }catch(e){info("Could not connect. Open this file on your website.")}
-  return null;
-}
-const pack=()=>({game:"move",room:room.code,ver:room.ver,s:{s,pts,win},turn:t});
-function lock(on){["#size","#team","#mk","#jn"].forEach(q=>$(q).disabled=on);$("#menu").style.display=on?"none":""}
-async function apply(r){
-  room=r;g=r.type;size=r.size;teams=r.teams;N=r.players.map(p=>p.n);
-  lock(true);info("Room "+r.code+" · "+G[g][1]+" · share this code only with your group");
-  if(r.s.s){({s,pts,win}=r.s);t=r.turn;draw();return}
-  $("#size").value=size;$("#team").checked=teams;start();
-  if(r.players.length==r.size&&r.players[0].id==ID){const x=await call(pack());if(x&&room){room=x;draw()}}
-}
-async function act(v){
-  if(win)return;
-  if(!room){play(v);return}
-  if(busy||room.players.length<room.size||!room.s.s)return;
-  if(room.players[t].id!=ID){info("Room "+room.code+" · wait for your turn");return}
-  const before=JSON.stringify([s,pts,win,t]);busy=true;play(v);
-  if(JSON.stringify([s,pts,win,t])!=before){const x=await call(pack());if(x&&room)await apply(x)}
-  busy=false;
-}
-async function enter(d){
-  const name=$("#me").value.trim();if(!name){info("Type your name first");$("#me").focus();return}
-  info("Connecting…");const x=await call({...d,name});if(x)apply(x);
-}
-$("#mk").onclick=()=>{
-  const two=$("#team").checked,n=+$("#size").value,tm=two&&n%2==0&&n>2;
-  enter({game:"create",type:g,size:g=="tic"&&!tm?2:n,teams:tm});
+function render(){
+$("#t").innerHTML=rows.length?"<table><tr><th>#"+HEAD.map(h=>`<th>${h}`).join("")+"<th></tr>"+rows.map((r,i)=>`<tr><td>${i+1}`+r.map(c=>`<td>${esc(c)}`).join("")+`<td><a href="#" data-d="${i}">Delete</a></tr>`).join("")+"</table>":'<div class="empty">No rows yet. Add a row after checking the details.</div>';
+if(rows.length>(render.n||0))$("#t").scrollTop=$("#t").scrollHeight;render.n=rows.length}
+$("#t").addEventListener("click",e=>{const a=e.target.closest("[data-d]");if(a){e.preventDefault();rows.splice(+a.dataset.d,1);save();render()}});
+function clearForm(nf){$("#raw").value="";K.forEach(k=>$("#"+k[0]).value="");mark();if(!nf)$("#raw").focus()}
+function fields(t){const o={};for(const k in RX){const m=t.match(RX[k]);if(m)o[k]=m[1].trim()}if(!RX.shop.test(t)){const pm=t.match(/9[78]\d{8}\b/);if(pm){const L=t.slice(0,pm.index).split(/\r?\n|\t/).map(s=>s.trim()).filter(Boolean);if(L.length)o.shop=L[L.length-1]}}if(o.shop)o.shop=o.shop.replace(/\s*Marketplace.*$/i,"").trim();const st=pickStatus(t);if(st)o.status=st;return o}
+function multi(){const t=$("#raw").value,re=/Order\s*#?\s*:?\s*(\d{12,})/gi,p=[];let m;while((m=re.exec(t)))if(!p.some(x=>x.id==m[1]))p.push({id:m[1],i:m.index});return p.length>1?{t,p}:null}
+function multiRows(){const M=multi();if(!M)return null;const all=fields(M.t);return M.p.map((x,j)=>{const f=fields(M.t.slice(x.i,j+1<M.p.length?M.p[j+1].i:undefined));return[f.sellerId||all.sellerId||"",f.shop||all.shop||"",x.id,f.itemId||"",f.pkg||"",reason,f.status||""]})}
+async function addRow(){if($("#mdl").style.display=="flex")return;const M=multiRows();if(M){let n=0,s=0;M.forEach(v=>{if(rows.some(r=>r[2]==v[2])){s++;return}rows.push(v);n++});save();render();anim($("#t tr:last-child"),"newrow",500);clearForm();toast("Added "+n+" rows"+(s?", skipped "+s+" duplicate"+(s>1?"s":""):""));return}
+const v=val();if(!v[2]){toast("Order ID is required");$("#orderId").focus();return}
+const d=[rows.some(r=>r[2]==v[2])&&"Order ID",v[3]&&rows.some(r=>r[3]==v[3])&&"Item ID"].filter(Boolean);
+if(d.length&&!await ask("Already in the list","This "+d.join(" and ")+" is already added. Add anyway?","Add",{cancel:"Cancel",blue:true}))return;
+rows.push(v);save();render();anim($("#t tr:last-child"),"newrow",500);clearForm();toast("Row added")}
+function copy(txt,btn){const ok=()=>{toast("Copied. Paste into column C of the sheet.");anim(btn,"good",700)};
+const fb=()=>{const a=document.createElement("textarea");a.value=txt;document.body.appendChild(a);a.select();try{document.execCommand("copy");ok()}catch(e){toast("Copy failed")}a.remove()};
+try{navigator.clipboard.writeText(txt).then(ok,fb)}catch(e){fb()}}
+$("#bA").onclick=addRow;
+$("#bT").onclick=e=>{
+  const b=e.currentTarget,M=multiRows();
+  const txt=M?M.map(r=>r.join("\t")).join("\n"):val().join("\t");
+  if(!M&&!val()[2]){toast("Order ID is required");$("#orderId").focus();return}
+  copy(txt,b);
+  addRow();
 };
-$("#jn").onclick=()=>enter({game:"join",room:$("#code").value.trim()});
-$("#lv").onclick=()=>{room=null;N=DEF;lock(false);info("Practice mode: one screen. Create a room to play online.");start()};
-async function poll(){
-  if(room&&!busy&&!document.hidden){const x=await call({game:"get",room:room.code});if(x&&room&&!busy&&x.code==room.code&&x.ver>room.ver)await apply(x)}
-  setTimeout(poll,2000);
+$("#bAll").onclick=e=>{if(!rows.length){toast("No rows to copy");return}copy(rows.map(r=>r.join("\t")).join("\n"),e.currentTarget)};
+$("#bD").onclick=()=>{if(rows.length&&confirm("Delete all added rows?")){rows=[];save();render()}};
+$("#bC").onclick=()=>clearForm();
+document.addEventListener("keydown",e=>{if(e.ctrlKey&&e.key=="Enter")addRow()});
+window.addEventListener("beforeunload",e=>{if(rows.length){e.preventDefault();e.returnValue=""}});
+chips();render();mark();
+
+/* ===== Break plan ===== */
+const IMG="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAoCAIAAABmcd1FAAAHO0lEQVR4AXSVWWxcZx3F7zKrZ8az2BN7mqSxkzjKQhpKSwhLQ2kJqKKtKqRIBBVFFCHxAhINEi9USFWJgD6hUgTPvKDSB4QgASkgaDBRUQmJkrRxYjuxE9vx7J65nuWu/L75u+NR2l4dnznn/Je583l8bQS9y3Ecz/OQg4wFJAAhQAP6sQgY9IXkkhh+7wqFQoZhaANXL/YloHSflYSq5FjR7JEEq9b1C3iBJGj60MIi+iGCpM/SI0wIqG7cOEoKMAVAAmPvE4R9UKLhg5Zc7aUgZTwCkKCFRYiGQT+RThiQC6gCEnUgRHJGCEABptbHoKVKToKAAbMwVnK0CBIFMcJ4yopdt3PpsvWvabtWU5ZU06QH2RdogfT0c3UgGFIBTVjY63ZLP/15+yen/dd/VX7xB87qKg3kMKAHxiLgQUgObxyI1KRPuHHxYvvCBScIXN+PNJu1P52hhwEYfFAwBVyXdvWVRavV9KGAmtH1ztVrpddeL//ujWK5vN7prFlWy7Yr585dPfnNyq9/Y1cqtH0UOHe2bUL6xDemp62XX9Hfeis0NxdPJBoNy1pvrbdarYWFRLGo/e3v5VdOe7bNfQAZ/FCmqu6aF8pw4PvtM2ejkbDjut1u1zPcsef9bd/XgnHLNEO6aQaaFl28Yy8tyX0wBRgUC4slQajVRACj67oRaDwQWO05buah9shD4cS2cOGLtus6vseIz4sZiw+eqUp9db5sIGcVQKvVUsP7QRA99mSxVFpZXa3Va3bN8m4XtYWyX7T4QIHv2Y6jf/Yz4fExmoGaNww5XzRA+70LrVbTBEjgxNGjw996IZNI5rPZ2tXo3b+ur/6jPvvHwLedSq1mFQr5731XfbiBZxmDLIIBgiXCajURIILNUChWr4+OjsQjkeFosvLf5OK5WKw9PJpJbxsfj6+uus0mbYD5PrCMYxFAhPqTIRWPILWLpXA4lEil0plMLJHI53LZXC6VTicSQ4l4nAc8PXTKiGgYSwjQsAIKhEIhagCd+vxjnufF4/GhVMoIhavdbjKdjsXjpmF6U1NmNksPYBiWEQRAAwRAqANB9UGUePxx7cQJa3jY3rpVf+rIzXys86lD9uSE8+QTuVMv8hWkmTYY8AaiEWJFKM0PNUAk0HQ9/ewzo6/9YuTVn7nbI1Y60A+P21/a7R7Ktyuzneqyrmt0MqINXGKFiWlQQEkU+N7ShTfnz/xyafqN2uw7TqOU3vO5e42673QTuVw47Lu1ubUrZ4sXfm93WkwBv3ch1CJD/eYIsLA6EEnx7Xqx/O55wwjs+nLx0l+u/+FV6+b5Pft3Llw8Pzd9tnb7PfWBdkzFkrHy22/6TocRZvk9IdgFo0kQsFotiloslQsCvbG6YLetyFAqueXBTGH70ye/ffCZk2P7P9ltt5tLt7qNWjSdG8pllv/5W6/bYkrG2YUAJILNj0Aa6GZm6nCnaVUX54szl9bu3GhV72laEB7KjOzYN3nk2OjeT4RiCSZjw9lMoVC++GfZSALYIIwA6q6lDLvrtbX5d3KTewv7Hh7dtT+azHasZuPuXODbus6jKeC7aIQjJt9C1wsl00G72q0u89xgEWAvQLBKASUeNmNJ3wuctZJnt41wNJ7bsv3jR7bsO2yGopqm06D1LgSTpmHGR7Y071xDEw8yFpAooADrHjx6Yq20eu/mu6UbVziQxp15z+36PLe4aU2nB6gBo/dxQxGnUcQS9oH1ew9Cddabqa7Vrv87v/vA1o89kp3Yk8gVAjPku93A5x+ZZxg6Y0D6Ay0IPMd3PbGDTA/b4Y3tKO6sY9Xd9YbnOmYklhp74IEDj0aGsroR0jTdHfi/57pO4LqdetUcGta0zb8gwzCwgk3F+wSBNvGFb/AlK81eqy3M1O/OW5UVQ+dmTUWGuTFDpGmtWqlxdza54xCD7+fqLrGARBleMLwhcLtWJB7PT+4dGhnXjLDTbnuezYHoOv9H+FQBl9PtduqlxsJMbGx3cnySccAsPAh116SA7RSCwOg0q06rSSGVH8tu7U0Gvmt3A9f2um2WWsu3KjOXXVcrPHbC7/3GYAEbWCWMYAlanRcvmYkDhUe+4rp2u7ZSvf3eytX/NBZnqreury3cKM5crsxcKl55u3Ljf+H8ronnToVjCeZZCgPGYSwCqAPB9MGZjj385YPPn953/Efjjz6th5Lr5bK1sthYum2v1b0gnJr69K7jL00ceyEcHZIpnhssAuyFAYLSxi2LhwGFQDfiI1vzB5/Y8dR3dn71hzuPvzT19Zenvvbjnc+dGjv8bCQ9xqR00owAJAK0YHM1XvroQMCS+EFghiO6Geb9SAYhPSQIRhDCCKBW4wEG0CToJ4QACyihAQIggOu6lBAADQMSBRR9AIHvnx0WkFAComEgPZTQwgiABhvNeAGRCCmI7jNVcoAAkmPvE5T64cY3pN/RL5AM9pFjCQEaIIAISgiYBCB83/8/AAAA//8sNf2NAAAABklEQVQDAEJoHcpFZibyAAAAAElFTkSuQmCC";
+const SL=["11:00-12:00","12:00-1:00","1:00-2:00","2:00-3:00","3:00-4:00"];
+let ppl=["Ghanshyam Bista","Shruti Shrestha","Rashu Maharjan","Sonu Shrestha","Anu Shrestha","Hem Raj Joshi","Avash Napit"];
+let pick=SL.map(()=>[]);
+function bLines(){return SL.map((s,i)=>pick[i].length?s+": "+pick[i].map(p=>p+" Ji").join(", "):"").filter(Boolean)}
+function bText(){const L=bLines();return L.length?"Hello @All\n\nPlease find the break plan for today.\n\n"+L.join("\n")+"\n\nHave a great day!":""}
+function bHtml(){const L=bLines();return L.length?"<div>Hello @All<br><br>Please find the break plan for today.<br><br>"+L.map(esc).join("<br>")+"<br><br>Have a great day!<img src=\""+IMG+"\" width=\"30\" height=\"40\" style=\"vertical-align:middle\"></div>":""}
+function bOut(){$("#bout").innerHTML=bHtml()}
+function bRender(){
+  $("#bk").innerHTML=SL.map((s,i)=>`<div class="slot"><label>${s}</label><div class="chips">${ppl.map(p=>`<button class="chip ${pick[i].includes(p)?'on':''}" data-s="${i}" data-p="${esc(p)}">${esc(p)}</button>`).join("")}</div></div>`).join("");
+  $("#brm").innerHTML=ppl.map(p=>`<button class="chip" style="background:#fde8e6;color:#b42318" data-rm="${esc(p)}">${esc(p)} ✕</button>`).join("");
+  bOut();
 }
-$("#board").onclick=e=>{const el=e.target.closest("[data-v]");if(el)act(el.dataset.v)};
-$("#board").onkeydown=e=>{if(e.key=="Enter"&&e.target.id=="in"){e.preventDefault();act("ok")}};
-$("#menu").innerHTML=Object.entries(G).map(([k,[i,n]])=>`<button data-g="${k}">${n}</button>`).join("");
-function pick(k){g=k;document.querySelectorAll("#menu button").forEach(x=>x.classList.toggle("on",x.dataset.g==k));start()}
-$("#menu").onclick=e=>{const b=e.target.closest("[data-g]");if(b)pick(b.dataset.g)};
-$("#size").onchange=$("#team").onchange=start;
-$("#new").onclick=async()=>{if(!room){start();return}const x=await call({game:"again",room:room.code});if(x)apply(x)};
-$("#again").onclick=()=>$("#new").click();
-$("#full").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
-pick("mem");poll();
+$("#bk").addEventListener("click",e=>{
+  const b=e.target.closest(".chip");if(!b)return;
+  const i=+b.dataset.s,p=b.dataset.p,a=pick[i],x=a.indexOf(p);
+  if(x>=0)a.splice(x,1);else a.push(p);
+  bRender();
+});
+$("#bAdd").onclick=()=>{
+  const n=$("#bnew").value.trim().replace(/\s+Ji$/i,"");
+  if(!n)return;
+  if(!ppl.includes(n)){ppl.push(n);send([{t:"add",n:n}])}
+  $("#bnew").value="";bRender();rRender();
+};
+$("#bnew").addEventListener("keydown",e=>{if(e.key=="Enter"){e.preventDefault();$("#bAdd").click()}});
+$("#brm").addEventListener("click",e=>{
+  const b=e.target.closest("[data-rm]");if(!b)return;
+  const n=b.dataset.rm;
+  ask("Remove "+n+"?","They will be removed from the team, the roster and the break plan.","Remove").then(ok=>{
+    if(!ok)return;
+    ppl=ppl.filter(p=>p!==n);
+    pick=pick.map(a=>a.filter(p=>p!==n));
+    Object.keys(ro).forEach(k=>{if(k.startsWith(n+"|"))delete ro[k]});
+    send([{t:"rm",n:n}]);
+    bRender();rRender();
+  });
+});
+$("#bClr").onclick=()=>{pick=SL.map(()=>[]);bRender()};
+$("#bCopy").onclick=async e=>{
+  const b=e.currentTarget,txt=bText();
+  if(!txt){toast("Pick at least one name");return}
+  const ok=()=>{toast("Plan copied");anim(b,"good",700)};
+  try{
+    await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([bHtml()],{type:"text/html"}),"text/plain":new Blob([txt],{type:"text/plain"})})]);ok();
+  }catch(err){
+    try{const r=document.createRange();r.selectNodeContents($("#bout"));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);document.execCommand("copy");sel.removeAllRanges();ok()}catch(e2){toast("Copy failed")}
+  }
+};
+bRender();
+/* ===== End break plan ===== */
+
+/* ===== Roster ===== */
+const RV=[["9am-6pm","#a9b87a","#1f2937"],["OFF","#5b6b8c","#ffffff"],["Annual Leave","#c8561e","#ffffff"],["Sick Leave","#e0a100","#ffffff"]];
+let brush=1,ro={};
+try{const sc=JSON.parse(localStorage.getItem("rcolors")||"{}");RV.forEach(r=>{if(sc[r[0]]){r[1]=sc[r[0]][0];r[2]=sc[r[0]][1]}})}catch(e){}
+function saveColors(){try{const o={};RV.forEach(r=>o[r[0]]=[r[1],r[2]]);localStorage.setItem("rcolors",JSON.stringify(o))}catch(e){}}
+(function(){const d=new Date();$("#rmonth").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")})();
+function rDays(){
+  const v=$("#rmonth").value;if(!v)return[];
+  const [y,m]=v.split("-").map(Number),pad=x=>String(x).padStart(2,"0");
+  const first=new Date(y,m-1,1),last=new Date(y,m,0);
+  const s=new Date(y,m-1,1-(first.getDay()+6)%7);
+  const e=new Date(y,m,(7-last.getDay())%7);
+  const L=[];
+  for(let d=new Date(s);d<=e;d.setDate(d.getDate()+1)){
+    L.push({k:d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()),d:d.getDate(),w:d.toLocaleDateString("en",{weekday:"short"}),mo:d.toLocaleDateString("en",{month:"short"}),we:d.getDay()===6});
+  }
+  return L;
+}
+const rDef=k=>new Date(k+"T00:00:00").getDay()===6?"OFF":"9am-6pm";
+const rGet=(p,k)=>ro[p+"|"+k]||rDef(k);
+function rTxt(h){const n=parseInt(h.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;return (r*299+g*587+b*114)/1000>150?"#1f2937":"#ffffff"}
+function rRender(){
+  $("#rbrush").innerHTML=RV.map((r,i)=>i?`<button class="chip ${i==brush?'on':''}" data-b="${i}" style="background:${r[1]};color:${r[2]};cursor:pointer">${r[0]}</button>`:"").join("");
+  $("#rcol").value=RV[brush][1];
+  const D=rDays();
+  let h='<table><tr><th class="nm">Name</th>'+D.map(x=>`<th class="${x.we?'we':''}" data-k="${x.k}">${x.w}<br>${x.mo} ${x.d}</th>`).join("")+"</tr>";
+  ppl.forEach((p,pi)=>{
+    h+=`<tr><td class="nm" data-p="${pi}"><div class="nmw"><span>${esc(p)}</span><span class="x" data-rm="${pi}" title="Remove from team">✕</span></div></td>`+D.map(x=>{
+      const v=rGet(p,x.k),r=RV.find(z=>z[0]==v),sel=ro[p+"|"+x.k]?" sel":"";
+      return `<td class="c${sel}" data-p="${pi}" data-k="${x.k}" style="${r?'background:'+r[1]+';color:'+r[2]:''}">${v}</td>`;
+    }).join("")+"</tr>";
+  });
+  h+='<tr class="cnt"><td class="nm" style="background:#f3f6fa">Working</td>'+D.map(x=>`<td>${ppl.filter(p=>rGet(p,x.k)==="9am-6pm").length}</td>`).join("")+"</tr></table>";
+  $("#rtab").innerHTML=h;
+}
+function rWeek(){
+  const D=rDays();if(!D.length)return null;
+  const s=rRange().s,pad=x=>String(x).padStart(2,"0");
+  const k=s.getFullYear()+"-"+pad(s.getMonth()+1)+"-"+pad(s.getDate());
+  const a=Math.max(0,D.findIndex(x=>x.k===k));
+  return{D,a};
+}
+function rScroll(){
+  const w=rWeek();if(!w)return;
+  const box=$("#rtab"),th=box.querySelector('th[data-k="'+w.D[w.a].k+'"]'),nm=box.querySelector("th.nm");
+  if(!th||!nm)return;
+  box.scrollLeft=th.getBoundingClientRect().left-box.getBoundingClientRect().left+box.scrollLeft-nm.offsetWidth;
+}
+function rRange(){
+  const n=new Date();
+  const s=new Date(n.getFullYear(),n.getMonth(),n.getDate()-(n.getDay()+6)%7);
+  const e=new Date(s.getFullYear(),s.getMonth(),s.getDate()+6);
+  return{s,e};
+}
+function rFill(pairs){
+  const b=RV[brush][0],ops=[];
+  const all=pairs.every(([p,k])=>rGet(p,k)===b);
+  pairs.forEach(([p,k])=>{const key=p+"|"+k;if(all||b===rDef(k)){delete ro[key];ops.push({t:"del",k:key})}else{ro[key]=b;ops.push({t:"set",k:key,v:b})}});
+  return ops;
+}
+$("#rbrush").addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(b){brush=+b.dataset.b;rRender()}});
+$("#rcol").addEventListener("input",e=>{RV[brush][1]=e.target.value;RV[brush][2]=rTxt(e.target.value);saveColors();rRender()});
+$("#rtab").addEventListener("click",e=>{
+  const rm=e.target.closest("[data-rm]");
+  if(rm){
+    const n=ppl[+rm.dataset.rm];
+    if(!n)return;
+    ask("Remove "+n+"?","They will be removed from the team, the roster and the break plan.","Remove").then(ok=>{
+      if(!ok)return;
+      ppl=ppl.filter(p=>p!==n);
+      pick=pick.map(a=>a.filter(p=>p!==n));
+      Object.keys(ro).forEach(k=>{if(k.startsWith(n+"|"))delete ro[k]});
+      send([{t:"rm",n:n}]);
+      bRender();rRender();
+    });
+    return;
+  }
+  const D=rDays(),c=e.target.closest("td.c"),th=e.target.closest("th[data-k]"),nm=e.target.closest("td.nm[data-p]");
+  let ops;
+  if(c)ops=rFill([[ppl[+c.dataset.p],c.dataset.k]]);
+  else if(th)ops=rFill(ppl.map(p=>[p,th.dataset.k]));
+  else if(nm)ops=rFill(D.filter(x=>x.k.startsWith($("#rmonth").value)).map(x=>[ppl[+nm.dataset.p],x.k]));
+  else return;
+  rRender();send(ops);
+});
+$("#rmonth").addEventListener("change",()=>{rRender();rScroll()});
+function rAddName(){
+  const n=$("#rnew").value.trim().replace(/\s+Ji$/i,"");
+  if(!n)return;
+  if(ppl.includes(n)){toast("Already in the team");return}
+  ppl.push(n);send([{t:"add",n:n}]);$("#rnew").value="";
+  bRender();rRender();toast(n+" added");
+}
+$("#rAdd").onclick=rAddName;
+$("#rnew").addEventListener("keydown",e=>{if(e.key=="Enter"){e.preventDefault();rAddName()}});
+$("#rClr").onclick=()=>ask("Reset the whole roster?","All OFF and leave entries will be cleared for everyone.","Reset").then(ok=>{if(ok){ro={};rRender();send([{t:"clear"}])}});
+$("#rCopy").onclick=async e=>{
+  const b=e.currentTarget,g=rRange();if(!g)return;
+  const L=[],pad=x=>String(x).padStart(2,"0"),wk=new Date(g.s.getFullYear(),g.s.getMonth(),g.s.getDate()+6);
+  ppl.forEach(p=>{for(let d=new Date(g.s);d<=g.e;d.setDate(d.getDate()+1)){
+    const k=d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()),v=rGet(p,k);
+    if(v!=="9am-6pm"&&!(v==="OFF"&&d.getDay()===6)){
+      let day=d.toLocaleDateString("en",{weekday:"long"});
+      if(d>wk)day+=" ("+d.toLocaleDateString("en",{month:"short",day:"numeric"})+")";
+      L.push([p,day]);
+    }
+  }});
+  if(!L.length){toast("No off or leave days this week");return}
+  const wd=Math.max(...L.map(r=>r[0].length)),
+  txt=L.map(r=>r[0].padEnd(wd)+" --- "+r[1]).join("\n"),
+  html='<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse"><tr><th align="left">Name</th><th align="left">Day</th></tr>'+L.map(r=>"<tr><td>"+esc(r[0])+"</td><td>"+esc(r[1])+"</td></tr>").join("")+"</table>";
+  const ok=()=>{toast("Copied "+L.length+" rows");anim(b,"good",700)};
+  try{
+    await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([html],{type:"text/html"}),"text/plain":new Blob([txt],{type:"text/plain"})})]);ok();
+  }catch(err){
+    try{await navigator.clipboard.writeText(txt);ok()}catch(e2){toast("Copy failed")}
+  }
+};
+$("#tabs").addEventListener("click",e=>{
+  const b=e.target.closest(".tab");if(!b)return;
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));
+  $("#mn").style.display=b.dataset.t=="mn"?"":"none";
+  $("#rs").style.display=b.dataset.t=="rs"?"":"none";
+  $("#bp").style.display=b.dataset.t=="bp"?"":"none";
+  $("#em").style.display=b.dataset.t=="em"?"grid":"none";
+  $("#gm").style.display=b.dataset.t=="gm"?"":"none";
+  if(b.dataset.t=="gm"&&!$("#gframe").getAttribute("src"))$("#gframe").src="games.html";
+  if(b.dataset.t=="em"){eRender();eLoad()}
+  if(b.dataset.t=="rs"){rRender();rScroll()}
+});
+rRender();
+/* ===== End roster ===== */
+
+/* ===== E-mail ===== */
+const LOGO="https://raw.githubusercontent.com/ghanshyambista80-ship-it/tool/main/kaaziventures.png";
+let have=[],eReady=false,typed={};
+function eDays(p,off){
+  const s=rRange().s,pad=x=>String(x).padStart(2,"0"),L=[];
+  for(let i=0;i<7;i++){
+    const d=new Date(s.getFullYear(),s.getMonth(),s.getDate()+off*7+i);
+    const v=rGet(p,d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()));
+    if(v!=="9am-6pm"&&!(v==="OFF"&&d.getDay()===6))L.push({day:d.toLocaleDateString("en",{weekday:"long"}),date:d.toLocaleDateString("en",{month:"short",day:"numeric",year:"numeric"}),type:v==="OFF"?"Day off":v});
+  }
+  return L;
+}
+function eHtml(name,L){
+  const box=L.map(x=>'<div style="border:1px solid #333;border-radius:8px;padding:14px;margin:0 auto 10px;max-width:220px;text-align:center"><div style="color:#888;font-size:11px;letter-spacing:2px;text-transform:uppercase">'+esc(x.type)+'</div><div style="color:#4a8cff;font-size:24px;font-weight:bold;margin-top:8px">'+esc(x.day)+'</div><div style="color:#ddd;font-size:13px;margin-top:4px">'+esc(x.date)+'</div></div>').join("");
+  return '<div style="max-width:416px;margin:0 auto;font-family:Arial,sans-serif;border-radius:10px;overflow:hidden;background:#111"><div style="background:#064183;color:#fff;padding:20px 23px"><img src="'+LOGO+'" width="45" height="45" alt="" style="border-radius:50%;background:#fff"><div style="font-size:18px;font-weight:bold;margin-top:12px">Team Desk</div><div style="font-size:11px;margin-top:4px">Team roster</div></div><div style="padding:23px;color:#ddd"><div style="color:#fff;font-size:19px;font-weight:bold">Your day off</div><p style="font-size:13px;line-height:1.6">Hello '+esc(name)+' Ji, here is your day off plan.</p>'+box+'<div style="border-top:1px solid #333;margin-top:18px;padding-top:12px;color:#888;font-size:11px">If something looks wrong, please tell your team lead.</div></div><div style="background:#064183;color:#fff;text-align:center;font-size:11px;padding:14px">&copy; '+new Date().getFullYear()+' Team Desk. All rights reserved.</div></div>';
+}
+function ePreview(){
+  const p=$("#ewho").value;if(!p){$("#eprev").srcdoc="";return}
+  const L=eDays(p,+$("#eweek").value);
+  $("#eprev").srcdoc=L.length?eHtml(p,L):'<p style="font-family:Arial;color:#6b7280;text-align:center">No off or leave day for this week, so no e-mail will be sent.</p>';
+}
+function eRender(){
+  const a=document.activeElement,cur=a&&a.dataset?a.dataset.em:null;
+  $("#elist").innerHTML=ppl.map(p=>`<div class="er"><span>${esc(p)}</span><input type="email" class="${have.includes(p)?"sv":""}" data-em="${esc(p)}" value="${esc(typed[p]||"")}" placeholder="${have.includes(p)?"Saved ✓ (type to change)":"name@example.com"}">${have.includes(p)?`<button class="o" data-del="${esc(p)}" title="Remove e-mail">✕</button>`:""}</div>`).join("");
+  if(cur){const el=[...document.querySelectorAll("#elist input")].find(x=>x.dataset.em===cur);if(el)el.focus()}
+  const w=$("#ewho").value;
+  $("#ewho").innerHTML=ppl.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join("");
+  if(ppl.includes(w))$("#ewho").value=w;
+  ePreview();
+}
+async function eCall(data){
+  let s=null;
+  try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(data)});s=await r.json()}catch(e){}
+  if(!s){toast("Could not connect");return null}
+  if(s.error==="code"||(!s.error&&!s.have&&s.sent===undefined)){toast("Update and redeploy the Apps Script first");return null}
+  if(s.error){toast(s.error);return null}
+  return s;
+}
+async function eLoad(){
+  const s=await eCall({mail:"list"});if(!s)return false;
+  have=s.have;eReady=true;eRender();return true;
+}
+$("#elist").addEventListener("input",e=>{if(e.target.dataset.em)typed[e.target.dataset.em]=e.target.value.trim()});
+$("#elist").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-del]");if(!b)return;
+  const n=b.dataset.del;
+  if(!await ask("Remove e-mail?",n+" will stop getting day off e-mails.","Remove",{cancel:"Cancel"}))return;
+  const s=await eCall({mail:"save",mails:{[n]:""}});if(s){have=s.have;eRender();toast("E-mail removed")}
+});
+function loading(b,text){b.dataset.t=b.dataset.t||b.textContent;b.textContent=text;b.classList.remove("good");b.classList.add("ld");b.disabled=true}
+function loaded(b,done){
+  b.classList.remove("ld");b.disabled=false;b.textContent=done||b.dataset.t;
+  if(done){b.classList.add("good");setTimeout(()=>{if(!b.classList.contains("ld")){b.textContent=b.dataset.t;b.classList.remove("good")}},1800)}
+}
+$("#eSave").onclick=async e=>{
+  const b=e.currentTarget,names=Object.keys(typed).filter(n=>typed[n]);
+  if(!names.length){toast("Type an e-mail first");return}
+  const bad=names.find(n=>!/^[^\s@,;=+]+@[^\s@,;]+\.[^\s@,;]+$/.test(typed[n]));
+  if(bad){toast("Check the e-mail for "+bad);return}
+  loading(b,"Saving…");
+  const s=await eCall({mail:"save",mails:Object.fromEntries(names.map(n=>[n,typed[n]]))});
+  loaded(b,s&&"Saved ✓");
+  if(!s)return;
+  have=s.have;typed={};eRender();toast("E-mails saved");
+};
+$("#ewho").addEventListener("change",ePreview);
+$("#eweek").addEventListener("change",ePreview);
+async function eSendWeek(off,b){
+  loading(b,"Checking…");
+  const ok=await eLoad();
+  loaded(b);
+  if(!ok)return;
+  const names=ppl.filter(p=>have.includes(p)&&eDays(p,off).length);
+  if(!names.length){toast("Nobody with a day off has an e-mail");return}
+  if(!await ask("Send day off e-mail?","To: "+names.join(", "),"Send",{cancel:"Cancel",blue:true}))return;
+  loading(b,"Sending…");
+  await chain;
+  const s=await eCall({mail:"send",week:off,names:names});
+  loaded(b,s&&"Sent ✓");
+  if(s)toast("Sent "+s.sent+" e-mail"+(s.sent===1?"":"s"));
+}
+$("#eSend").onclick=e=>eSendWeek(+$("#eweek").value,e.currentTarget);
+$("#rSend").onclick=e=>eSendWeek(0,e.currentTarget);
+/* ===== End e-mail ===== */
+
+/* ===== Online counter ===== */
+const API="https://script.google.com/macros/s/AKfycbxVQyPD_hanCx7bffmf6_ucqp31uktS8cVSs_x8LgrqqZZ4vevD_Yr-J9IAttzNaTIKgA/exec";
+let SID="";
+try{SID=localStorage.getItem("sid")||""}catch(e){}
+if(!SID){SID=Math.random().toString(36).slice(2,12);try{localStorage.setItem("sid",SID)}catch(e){}}
+async function ping(){
+  if(document.hidden)return;
+  try{
+    const r=await fetch(API+"?hb="+SID);
+    const j=await r.json();
+    $("#online").textContent="● "+j.online+" online";$("#online").classList.add("on");
+  }catch(e){
+    $("#online").textContent="● offline";$("#online").classList.remove("on");
+  }
+}
+ping();
+setInterval(ping,60000);
+document.addEventListener("visibilitychange",ping);
+/* ===== End online counter ===== */
+
+/* ===== Live sync ===== */
+let ver=-1,pending=0,seq=0,CODE="",chain=Promise.resolve();
+try{CODE=localStorage.getItem("rcode")||""}catch(e){}
+const live=()=>/^https?:/.test(API);
+function applyState(s){ppl=s.ppl;ro=s.ro;ver=s.ver;pick=pick.map(a=>a.filter(p=>ppl.includes(p)));bRender();rRender();eRender()}
+async function pull(){
+  if(!live()||pending||document.hidden)return;
+  const my=seq;
+  try{
+    const r=await fetch(API+"?get=1&v="+ver);const s=await r.json();
+    if(pending||my!==seq)return;
+    if(s.same)ver=s.ver;else if(s.ppl)applyState(s);
+  }catch(e){}
+}
+function send(ops){
+  if(!live())return;
+  seq++;pending++;
+  chain=chain.then(()=>post(ops,0)).catch(()=>{});
+}
+async function post(ops,retry){
+  let s=null;
+  try{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({code:CODE,ops:ops})});s=await r.json()}catch(e){}
+  if(s&&s.error&&!retry){
+    CODE="";try{localStorage.removeItem("rcode")}catch(e){}
+    const c=await ask("Team edit code","Enter the team edit code to save changes.","Save",{input:true,cancel:"Cancel",blue:true});
+    if(c){CODE=c.trim();try{localStorage.setItem("rcode",CODE)}catch(e){}return post(ops,1)}
+  }
+  pending--;
+  if(!s||s.error){toast(s?"Wrong code, changes not saved":"Could not save");if(pending===0){ver=-1;pull()}return}
+  if(pending===0)applyState(s);
+}
+pull();setInterval(pull,20000);document.addEventListener("visibilitychange",pull);
+/* ===== End live sync ===== */
+
+
+$("#rf").onclick=async()=>{anim($("#rf .ic"),"spin",700);if(!live()){toast("Not connected");return}ver=-1;await pull();toast("Roster updated")};
+
+/* ===== Click animation ===== */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button,.rw td.c,.rw span.x,.rw th");
+  if(!b||b.disabled)return;
+  const r=b.getBoundingClientRect(),f=document.createElement("div");
+  f.className="clickfx";
+  f.style.cssText="position:fixed;pointer-events:none;z-index:300;background:rgba(74,140,255,.45);left:"+r.left+"px;top:"+r.top+"px;width:"+r.width+"px;height:"+r.height+"px;border-radius:"+getComputedStyle(b).borderRadius;
+  document.body.appendChild(f);
+  f.animate([{opacity:1,transform:"scale(.92)",boxShadow:"0 0 0 0 rgba(74,140,255,.8)"},{opacity:0,transform:"scale(1.08)",boxShadow:"0 0 0 10px rgba(74,140,255,0)"}],{duration:500,easing:"ease-out"}).onfinish=()=>f.remove();
+},true);
+/* ===== End click animation ===== */
 </script></body></html>
