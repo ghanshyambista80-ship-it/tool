@@ -159,8 +159,9 @@ $("#mk").onclick=()=>{
 $("#jn").onclick=()=>enter({game:"join",room:$("#code").value.trim()});
 $("#lv").onclick=()=>{room=null;N=DEF;lock(false);$("#share").hidden=true;info("Practice mode: one screen. Create a room to play online.");start()};
 async function poll(){
-  if(room&&!busy&&!document.hidden){const x=await call({game:"get",room:room.code});if(x&&room&&!busy&&x.code==room.code&&x.ver>room.ver)await apply(x)}
-  setTimeout(poll,2000);
+  if(room&&!busy&&!document.hidden&&window.innerWidth){const x=await call({game:"get",room:room.code});if(x&&room&&!busy&&x.code==room.code&&x.ver>room.ver)await apply(x)}
+  const mine=room&&room.players.length==room.size&&!win&&room.players[t].id==ID;
+  setTimeout(poll,mine?3000:600);
 }
 $("#board").onclick=e=>{const el=e.target.closest("[data-v]");if(el)act(el.dataset.v)};
 $("#board").onkeydown=e=>{if(e.key=="Enter"&&e.target.id=="in"){e.preventDefault();act("ok")}};
