@@ -43,7 +43,7 @@ button:hover{transform:translateY(-1px)}button:active,.c:active{transform:scale(
 <div class="row right"><input id="me" placeholder="Your name" maxlength="20"><button class="go" id="mk">Create Room</button><input id="code" placeholder="Room code" maxlength="4" inputmode="numeric" style="width:100px"><button id="jn">Join</button></div></div>
 <div id="hud"><div id="score"></div><div id="mid"><div id="turn"></div><div id="info">Practice mode • Create a room to play online.</div></div>
 <div class="row" id="opts"><select id="size"><option value="2">1 vs 1</option><option value="3">3 players</option><option value="4">4 players</option><option value="5">5 players</option><option value="6">6 players</option></select><label><input type="checkbox" id="team"> 2 teams</label><button id="new">↻ Restart</button></div></div>
-<div id="share" hidden style="text-align:center;margin:0 0 10px;padding:10px;border:2px dashed #1f4e9f;border-radius:8px;background:#eef4ff">Room code <b id="big" style="font-size:36px;letter-spacing:6px;vertical-align:middle;margin:0 12px;color:#1f4e9f"></b> <button class="go" id="cp">Copy invite</button></div>
+<div id="share" hidden style="text-align:center;margin:0 0 10px;padding:10px;border:2px dashed #1f4e9f;border-radius:8px;background:#eef4ff">Room code <b id="big" title="Click to copy the code" style="cursor:pointer;user-select:all;font-size:64px;letter-spacing:6px;vertical-align:middle;margin:0 12px;color:#1f4e9f"></b> <button class="go" id="cp">Copy invite</button> <button id="cc">Copy code</button></div>
 <div id="stage"><div id="board"></div></div>
 <div class="row" id="foot"><button id="again">↻ Restart game</button><button id="full">⛶ Full screen</button><button id="lv">Practice mode</button></div>
 </main>
@@ -176,6 +176,11 @@ $("#cp").onclick=()=>{
   const done=()=>{$("#cp").textContent="Copied ✓";setTimeout(()=>$("#cp").textContent="Copy invite",1500)};
   const old=()=>{const a=document.createElement("textarea");a.value=x;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();done()};
   navigator.clipboard?navigator.clipboard.writeText(x).then(done,old):old();
+};
+$("#cc").onclick=$("#big").onclick=()=>{
+  const done=()=>{$("#cc").textContent="Copied ✓";setTimeout(()=>$("#cc").textContent="Copy code",1500)};
+  const old=()=>{const a=document.createElement("textarea");a.value=room.code;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();done()};
+  navigator.clipboard?navigator.clipboard.writeText(room.code).then(done,old):old();
 };
 pick("mem");poll();
 </script></body></html>
