@@ -43,6 +43,7 @@ button:hover{transform:translateY(-1px)}button:active,.c:active{transform:scale(
 <div class="row right"><input id="me" placeholder="Your name" maxlength="20"><button class="go" id="mk">Create Room</button><input id="code" placeholder="Room code" maxlength="4" inputmode="numeric" style="width:100px"><button id="jn">Join</button></div></div>
 <div id="hud"><div id="score"></div><div id="mid"><div id="turn"></div><div id="info">Practice mode • Create a room to play online.</div></div>
 <div class="row" id="opts"><select id="size"><option value="2">1 vs 1</option><option value="3">3 players</option><option value="4">4 players</option><option value="5">5 players</option><option value="6">6 players</option></select><label><input type="checkbox" id="team"> 2 teams</label><button id="new">↻ Restart</button></div></div>
+<div id="share" hidden style="text-align:center;margin:0 0 10px;padding:10px;border:2px dashed #1f4e9f;border-radius:8px;background:#eef4ff">Room code <b id="big" style="font-size:36px;letter-spacing:6px;vertical-align:middle;margin:0 12px;color:#1f4e9f"></b> <button class="go" id="cp">Copy invite</button></div>
 <div id="stage"><div id="board"></div></div>
 <div class="row" id="foot"><button id="again">↻ Restart game</button><button id="full">⛶ Full screen</button><button id="lv">Practice mode</button></div>
 </main>
@@ -133,7 +134,7 @@ const pack=()=>({game:"move",room:room.code,ver:room.ver,s:{s,pts,win},turn:t});
 function lock(on){["#size","#team","#mk","#jn"].forEach(q=>$(q).disabled=on);$("#menu").style.display=on?"none":""}
 async function apply(r){
   room=r;g=r.type;size=r.size;teams=r.teams;N=r.players.map(p=>p.n);
-  lock(true);info("Room "+r.code+" · "+G[g][1]+" · share this code only with your group");
+  lock(true);$("#share").hidden=false;$("#big").textContent=r.code;info("Room "+r.code+" · "+G[g][1]+" · share this code only with your group");
   if(r.s.s){({s,pts,win}=r.s);t=r.turn;draw();return}
   $("#size").value=size;$("#team").checked=teams;start();
   if(r.players.length==r.size&&r.players[0].id==ID){const x=await call(pack());if(x&&room){room=x;draw()}}
@@ -156,7 +157,7 @@ $("#mk").onclick=()=>{
   enter({game:"create",type:g,size:g=="tic"&&!tm?2:n,teams:tm});
 };
 $("#jn").onclick=()=>enter({game:"join",room:$("#code").value.trim()});
-$("#lv").onclick=()=>{room=null;N=DEF;lock(false);info("Practice mode: one screen. Create a room to play online.");start()};
+$("#lv").onclick=()=>{room=null;N=DEF;lock(false);$("#share").hidden=true;info("Practice mode: one screen. Create a room to play online.");start()};
 async function poll(){
   if(room&&!busy&&!document.hidden){const x=await call({game:"get",room:room.code});if(x&&room&&!busy&&x.code==room.code&&x.ver>room.ver)await apply(x)}
   setTimeout(poll,2000);
@@ -170,5 +171,11 @@ $("#size").onchange=$("#team").onchange=start;
 $("#new").onclick=async()=>{if(!room){start();return}const x=await call({game:"again",room:room.code});if(x)apply(x)};
 $("#again").onclick=()=>$("#new").click();
 $("#full").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+$("#cp").onclick=()=>{
+  const x="Join my "+G[g][1]+" game. Open Team Desk, go to Games, type your name, enter code "+room.code+" and click Join.";
+  const done=()=>{$("#cp").textContent="Copied ✓";setTimeout(()=>$("#cp").textContent="Copy invite",1500)};
+  const old=()=>{const a=document.createElement("textarea");a.value=x;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();done()};
+  navigator.clipboard?navigator.clipboard.writeText(x).then(done,old):old();
+};
 pick("mem");poll();
 </script></body></html>
