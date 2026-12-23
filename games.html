@@ -134,7 +134,7 @@ const pack=()=>({game:"move",room:room.code,ver:room.ver,s:{s,pts,win},turn:t});
 function lock(on){["#size","#team","#mk","#jn"].forEach(q=>$(q).disabled=on);$("#menu").style.display=on?"none":""}
 async function apply(r){
   room=r;g=r.type;size=r.size;teams=r.teams;N=r.players.map(p=>p.n);
-  lock(true);$("#share").hidden=false;$("#big").textContent=r.code;info("Room "+r.code+" · "+G[g][1]+" · share this code only with your group");
+  lock(true);$("#share").hidden=r.players.length>=r.size;$("#big").textContent=r.code;info(r.players.length>=r.size?G[g][1]:"Room "+r.code+" · "+G[g][1]+" · share this code only with your group");
   if(r.s.s){({s,pts,win}=r.s);t=r.turn;draw();return}
   $("#size").value=size;$("#team").checked=teams;start();
   if(r.players.length==r.size&&r.players[0].id==ID){const x=await call(pack());if(x&&room){room=x;draw()}}
@@ -143,7 +143,7 @@ async function act(v){
   if(win)return;
   if(!room){play(v);return}
   if(busy||room.players.length<room.size||!room.s.s)return;
-  if(room.players[t].id!=ID){info("Room "+room.code+" · wait for your turn");return}
+  if(room.players[t].id!=ID){info("Wait for your turn");return}
   const before=JSON.stringify([s,pts,win,t]);busy=true;play(v);
   if(JSON.stringify([s,pts,win,t])!=before){const x=await call(pack());if(x&&room)await apply(x)}
   busy=false;
